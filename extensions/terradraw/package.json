@@ -41,7 +41,7 @@
 	"peerDependencies": {
 		"terra-draw": "^1.28.1",
 		"terra-draw-maplibre-gl-adapter": ">=1.3.0 <1.5.0",
-		"maplibre-gl": ">=6.0.0-0 <7.0.0 || ^5.19.0",
+		"maplibre-gl": ">=6.0.0-0 <6.19.0 || ^5.19.0",
 		"svelte": ">=5.0.0",
 		"svelte-maplibre-gl": "workspace:^"
 	},
