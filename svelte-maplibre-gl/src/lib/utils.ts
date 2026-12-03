@@ -90,12 +90,13 @@ interface CameraTransform {
  * - MapLibre 6.x: `Map` owns a separate `Camera` at `map._camera` and delegates camera methods to it.
  */
 interface MapCamera {
-	transform: CameraTransform;
 	transformCameraUpdate: maplibregl.CameraUpdateTransformFunction | null;
+	/** MapLibre <= 6.18 only. 6.19 keeps the camera in a store and has no transform. */
 	getTransformForUpdate?: () => CameraTransform;
 	_getTransformForUpdate?: () => CameraTransform;
 	stop: () => unknown;
-	_stop: (allowGestures?: boolean) => unknown;
+	/** MapLibre 5.x only, where `jumpTo` calls `stop`, which also stops gestures. */
+	_stop?: (allowGestures?: boolean) => unknown;
 	_bearingSnap: number;
 }
 
@@ -108,18 +109,30 @@ export function getCamera(map: maplibregl.Map): MapCamera {
 	return m._camera ?? (m as unknown as MapCamera);
 }
 
+/** Reads the camera through the public getters, which work on every supported MapLibre version. */
+export function readCamera(map: maplibregl.Map): CameraTransform {
+	const p = map.getPadding();
+	return {
+		center: map.getCenter(),
+		zoom: map.getZoom(),
+		bearing: map.getBearing(),
+		pitch: map.getPitch(),
+		roll: map.getRoll(),
+		elevation: map.getCenterElevation(),
+		isPaddingEqual: (padding) =>
+			p.top === padding.top && p.bottom === padding.bottom && p.left === padding.left && p.right === padding.right
+	};
+}
+
 /**
- * Reads the pending "desired state" camera transform, bridging the 5.x
- * `_getTransformForUpdate()` / 6.x `getTransformForUpdate()` rename.
+ * Reads the pending "desired state" camera, bridging the 5.x `_getTransformForUpdate()` /
+ * 6.x `getTransformForUpdate()` rename. MapLibre 6.19+ has neither: its getters already
+ * reflect pending updates, so the public camera is the desired state.
  */
-export function getUpdateTransform(camera: MapCamera): CameraTransform {
+export function getUpdateTransform(map: maplibregl.Map): CameraTransform {
+	const camera = getCamera(map);
 	const resolve = camera.getTransformForUpdate ?? camera._getTransformForUpdate;
-	if (!resolve) {
-		throw new Error(
-			'svelte-maplibre-gl: neither getTransformForUpdate nor _getTransformForUpdate is available on the map camera'
-		);
-	}
-	return resolve.call(camera);
+	return resolve ? resolve.call(camera) : readCamera(map);
 }
 
 export function setTransformCameraUpdate(map: maplibregl.Map, value: maplibregl.CameraUpdateTransformFunction | null) {

@@ -49,17 +49,29 @@
 
 	type MapWithLegacyTransform = maplibregl.Map & {
 		transform?: unknown;
-		_camera?: { transform?: unknown };
+		_camera?: {
+			/** MapLibre 6.0 - 6.18 */
+			transform?: unknown;
+			/** MapLibre 6.19+ */
+			projectedCamera?: { height: number; nearZ: number; farZ: number };
+		};
 	};
 
+	// @deck.gl/mapbox reads `map.transform.{height, elevation, _nearZ, _farZ}`.
 	function exposeLegacyTransformForDeckGL(map: maplibregl.Map) {
 		const m = map as MapWithLegacyTransform;
-		if (m.transform || !m._camera?.transform) return;
+		const camera = m._camera;
+		if (m.transform || !camera) return;
 
 		Object.defineProperty(m, 'transform', {
 			configurable: true,
 			enumerable: false,
-			get: () => m._camera?.transform
+			get: () => {
+				if (camera.transform) return camera.transform;
+				const p = camera.projectedCamera;
+				if (!p) return undefined;
+				return { height: p.height, elevation: map.getCenterElevation(), _nearZ: p.nearZ, _farZ: p.farZ };
+			}
 		});
 	}
 
