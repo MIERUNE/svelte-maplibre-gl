@@ -8,6 +8,7 @@
 		formatLngLat,
 		getCamera,
 		getUpdateTransform,
+		readCamera,
 		resetEventListener,
 		setTransformCameraUpdate
 	} from '../utils.js';
@@ -276,7 +277,7 @@
 			if (!map) {
 				return;
 			}
-			const tr = getCamera(map).transform;
+			const tr = readCamera(map);
 			if (center) {
 				const _center = maplibregl.LngLat.convert(center);
 				if (_center.lat !== tr.center.lat || _center.lng !== tr.center.lng) {
@@ -423,7 +424,7 @@
 		padding;
 		if (!firstRun && map) {
 			const camera = getCamera(map);
-			const tr = getUpdateTransform(camera);
+			const tr = getUpdateTransform(map);
 			let jumpTo: maplibregl.JumpToOptions = {};
 			let changed = false;
 
@@ -467,8 +468,10 @@
 			if (changed) {
 				// Temporarily replace the camera's `stop` with `_stop(allowGestures: true)` so that
 				// ongoing gestures survive the `jumpTo` below.
+				// MapLibre 6.x has no `_stop`: its `jumpTo` only interrupts animations, never gestures.
+				const stopKeepingGestures = camera._stop;
 				const originalStop = camera.stop;
-				camera.stop = () => camera._stop(true);
+				if (stopKeepingGestures) camera.stop = () => stopKeepingGestures.call(camera, true);
 				try {
 					map.jumpTo(jumpTo, { reactivity: true });
 				} finally {
