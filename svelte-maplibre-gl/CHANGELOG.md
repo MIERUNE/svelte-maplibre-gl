@@ -1,5 +1,15 @@
 # svelte-maplibre-gl
 
+## 2.3.0
+
+### Minor Changes
+
+- fa27cf6: Add a reactive `warp` prop to `ImageSource` for MapLibre GL JS 6.5 and later.
+
+### Patch Changes
+
+- abe96c5: Restrict the `maplibre-gl` peer dependency to `<6.19.0`, since MapLibre GL JS 6.19.0 breaks this library.
+
 ## 2.2.1
 
 ### Patch Changes
