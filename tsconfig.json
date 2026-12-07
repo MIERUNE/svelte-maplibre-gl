@@ -1,5 +1,5 @@
 {
-	"extends": "./.svelte-kit/tsconfig.json",
+	"extends": "$app/tsconfig",
 	"compilerOptions": {
 		"allowJs": true,
 		"checkJs": true,
@@ -13,5 +13,6 @@
 		"moduleResolution": "bundler"
 		// "types": ["vite-plugin-svelte-docgen"]
 	},
+	"include": ["src", "e2e", "*.js", "*.ts"],
 	"exclude": ["node_modules", "dist", "**/dist", "extensions/*/dist", "svelte-maplibre-gl/dist"]
 }

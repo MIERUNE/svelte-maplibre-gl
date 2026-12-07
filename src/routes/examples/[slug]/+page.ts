@@ -1,6 +1,6 @@
 import { error } from '@sveltejs/kit';
 import type { Component } from 'svelte';
-import { browser } from '$app/environment';
+import { browser } from '$app/env';
 
 import { createHighlighter, createJavaScriptRegexEngine, createOnigurumaEngine } from 'shiki';
 import svelte from 'shiki/langs/svelte.mjs';
