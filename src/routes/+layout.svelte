@@ -6,13 +6,14 @@
 	import GlobalToc from './GlobalToc.svelte';
 	import ViewTransition from './ViewTransition.svelte';
 	import { page } from '$app/state';
+	import { SvelteURL } from 'svelte/reactivity';
 
 	let { children } = $props();
 
 	let globalTocOpen = $state(false);
 
 	let canonicalUrl = $derived.by(() => {
-		const url = page.url;
+		const url = new SvelteURL(page.url.href);
 		url.protocol = 'https:';
 		url.hostname = 'svelte-maplibre-gl.mierune.dev';
 		url.port = '';
