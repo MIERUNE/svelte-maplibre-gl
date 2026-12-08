@@ -65,7 +65,7 @@ jobs:
 
   e2e:
     name: e2e (maplibre-gl@catalog)
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     permissions:
       contents: read
     steps:
@@ -115,7 +115,7 @@ jobs:
 
   e2e-v5:
     name: e2e (maplibre-gl@v5)
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     permissions:
       contents: read
     continue-on-error: true
