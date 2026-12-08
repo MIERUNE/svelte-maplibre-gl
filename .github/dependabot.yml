@@ -4,3 +4,7 @@ updates:
     directory: '/'
     schedule:
       interval: 'weekly'
+    ignore:
+      # Changesets Action v2 requires Changesets CLI v3.
+      - dependency-name: 'changesets/action'
+        update-types: ['version-update:semver-major']

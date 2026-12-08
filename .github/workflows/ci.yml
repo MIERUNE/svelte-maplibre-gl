@@ -65,7 +65,6 @@ jobs:
 
   e2e:
     name: e2e (maplibre-gl@catalog)
-    # Playwright 1.59 does not support the Ubuntu 26.04 image.
     runs-on: ubuntu-24.04
     permissions:
       contents: read
@@ -116,7 +115,6 @@ jobs:
 
   e2e-v5:
     name: e2e (maplibre-gl@v5)
-    # Keep both browser jobs on a Playwright-supported image.
     runs-on: ubuntu-24.04
     permissions:
       contents: read

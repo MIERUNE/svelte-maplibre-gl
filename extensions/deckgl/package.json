@@ -1,6 +1,6 @@
 {
 	"name": "@svelte-maplibre-gl/deckgl",
-	"version": "2.0.2",
+	"version": "2.0.3",
 	"license": "(MIT OR Apache-2.0)",
 	"description": "DeckGL extension for svelte-maplibre-gl",
 	"repository": {
@@ -17,10 +17,9 @@
 	"scripts": {
 		"build": "vite build && npm run prepack",
 		"preview": "vite preview",
-		"prepare": "svelte-kit sync || echo ''",
-		"prepack": "svelte-kit sync && svelte-package && publint",
-		"check": "svelte-kit sync && svelte-check --tsconfig ./tsconfig.json",
-		"check:watch": "svelte-kit sync && svelte-check --tsconfig ./tsconfig.json --watch",
+		"prepack": "svelte-package && publint",
+		"check": "svelte-check --tsconfig ./tsconfig.json",
+		"check:watch": "svelte-check --tsconfig ./tsconfig.json --watch",
 		"lint": "prettier --check ."
 	},
 	"files": [
@@ -42,7 +41,7 @@
 		"@deck.gl/core": "^9.1.0",
 		"@deck.gl/layers": "^9.1.0",
 		"@deck.gl/mapbox": "^9.1.0",
-		"maplibre-gl": ">=6.0.0-0 <7.0.0 || ^5.19.0",
+		"maplibre-gl": ">=6.0.0-0 <6.19.0 || ^5.19.0",
 		"svelte": ">=5.0.0",
 		"svelte-maplibre-gl": "workspace:^"
 	},
@@ -50,7 +49,6 @@
 		"@deck.gl/core": "catalog:",
 		"@deck.gl/layers": "catalog:",
 		"@deck.gl/mapbox": "catalog:",
-		"@sveltejs/kit": "catalog:",
 		"@sveltejs/package": "catalog:",
 		"@sveltejs/vite-plugin-svelte": "catalog:",
 		"maplibre-gl": "catalog:",

@@ -35,9 +35,10 @@
 	style={{ version: 8, sources: {}, layers: [] }}
 	class="h-[400px] w-full"
 >
+	<!-- The URL-less scenario only runs on MapLibre GL JS 6.7 and later. -->
 	<ImageSource
 		id="empty-image"
-		url={imageUrl}
+		url={imageUrl!}
 		coordinates={[
 			[-1, 1],
 			[1, 1],
