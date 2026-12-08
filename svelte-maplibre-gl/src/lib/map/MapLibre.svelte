@@ -113,6 +113,8 @@
 		cursor?: string;
 		/** Loads and applies maplibre-gl.css from a CDN. Set to false if you want to include it manually. */
 		autoloadGlobalCss?: boolean;
+		/** Whether a two-finger gesture can rotate the map when `touchZoomRotate` is enabled. */
+		touchRotate?: boolean;
 
 		// Accessors
 		// https://maplibre.org/maplibre-gl-js/docs/API/classes/Map/#accessors
@@ -133,8 +135,6 @@
 
 		// Snippets
 		children?: Snippet<[maplibregl.Map]>;
-
-		touchRotate?: boolean;
 	}
 
 	let {
@@ -621,13 +621,8 @@
 		}
 	});
 	$effect(() => {
-		touchZoomRotate;
-		if (!map) return;
-
-		if (touchRotate === false) {
-			map.touchZoomRotate.disableRotation();
-		} else {
-			map.touchZoomRotate.enableRotation();
+		if (touchRotate !== undefined && !firstRun) {
+			touchRotate ? map?.touchZoomRotate.enableRotation() : map?.touchZoomRotate.disableRotation();
 		}
 	});
 	$effect(() => {
