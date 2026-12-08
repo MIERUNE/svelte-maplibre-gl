@@ -1,5 +1,11 @@
 # @svelte-maplibre-gl/deckgl
 
+## 2.0.3
+
+### Patch Changes
+
+- abe96c5: Restrict the `maplibre-gl` peer dependency to `<6.19.0`, since MapLibre GL JS 6.19.0 breaks this library.
+
 ## 2.0.2
 
 ### Patch Changes
