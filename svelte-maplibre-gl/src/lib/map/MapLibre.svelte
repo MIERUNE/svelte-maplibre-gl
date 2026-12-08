@@ -10,7 +10,8 @@
 		getUpdateTransform,
 		cameraSnapshot,
 		resetEventListener,
-		setTransformCameraUpdate
+		setTransformCameraUpdate,
+		wouldChangePadding
 	} from '../utils.js';
 
 	type RollEvent = maplibregl.MapLibreEvent<MouseEvent | TouchEvent | undefined>;
@@ -475,7 +476,7 @@
 				jumpTo.elevation = elevation;
 				changed = true;
 			}
-			if (padding && !tr.isPaddingEqual(padding)) {
+			if (padding && wouldChangePadding(tr.padding, padding)) {
 				jumpTo.padding = padding;
 				changed = true;
 			}

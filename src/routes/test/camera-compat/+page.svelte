@@ -1,17 +1,23 @@
 <script lang="ts">
 	import 'svelte-maplibre-gl/vite';
 	import { page } from '$app/state';
-	import { untrack } from 'svelte';
+	import { tick, untrack } from 'svelte';
 	import { MapLibre, ImageSource, RasterLayer } from 'svelte-maplibre-gl';
-	import type { Map } from 'maplibre-gl';
+	import type { Map, PaddingOptions } from 'maplibre-gl';
 	let map: Map | undefined = $state();
 	let zoom = $state(2);
 	let bearing = $state(0);
+	let padding = $state<PaddingOptions>();
 	let imageUrl: string | undefined = $state(
 		untrack(() => (page.url.searchParams.has('empty-image') ? undefined : '/favicon.png'))
 	);
 	$effect(() => {
-		if (map) (window as unknown as { __map: Map }).__map = map;
+		const w = window as unknown as { __map?: Map; __setPadding: (value: PaddingOptions) => Promise<void> };
+		w.__map = map;
+		w.__setPadding = async (value) => {
+			padding = value;
+			await tick();
+		};
 	});
 </script>
 
@@ -31,6 +37,7 @@
 	bind:map
 	bind:zoom
 	bind:bearing
+	bind:padding
 	center={[0, 0]}
 	style={{ version: 8, sources: {}, layers: [] }}
 	class="h-[400px] w-full"

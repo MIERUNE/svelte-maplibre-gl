@@ -80,7 +80,18 @@ interface CameraTransform {
 	pitch: number;
 	roll: number;
 	elevation: number;
+	padding: maplibregl.PaddingOptions;
 	isPaddingEqual(padding: maplibregl.PaddingOptions): boolean;
+}
+
+const paddingEdges = ['top', 'right', 'bottom', 'left'] as const;
+
+/** MapLibre preserves omitted edges when applying partial padding. */
+export function wouldChangePadding(current: maplibregl.PaddingOptions, next: maplibregl.PaddingOptions): boolean {
+	return paddingEdges.some((edge) => {
+		const value = next[edge];
+		return value != null && value !== current[edge];
+	});
 }
 
 /**
@@ -119,7 +130,7 @@ export function getUpdateTransform(camera: MapCamera): CameraTransform | undefin
 
 /** Read camera state through public APIs when a MapLibre version has no exposed transform. */
 export function cameraSnapshot(map: maplibregl.Map): CameraTransform {
-	const currentPadding = map.getPadding();
+	const padding = map.getPadding();
 	return {
 		center: map.getCenter(),
 		zoom: map.getZoom(),
@@ -127,8 +138,8 @@ export function cameraSnapshot(map: maplibregl.Map): CameraTransform {
 		pitch: map.getPitch(),
 		roll: map.getRoll(),
 		elevation: map.getCenterElevation(),
-		isPaddingEqual: (padding) =>
-			(['top', 'right', 'bottom', 'left'] as const).every((edge) => (padding[edge] ?? 0) === currentPadding[edge])
+		padding,
+		isPaddingEqual: (other) => paddingEdges.every((edge) => (other[edge] ?? 0) === padding[edge])
 	};
 }
 
