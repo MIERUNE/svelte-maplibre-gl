@@ -93,8 +93,8 @@
 	$effect(() => {
 		if (source && spec.type === 'image') {
 			spec.url;
-			if (!firstRun) {
-				(source as maplibregl.ImageSource).updateImage({ url: spec.url as string });
+			if (!firstRun && spec.url) {
+				(source as maplibregl.ImageSource).updateImage({ url: spec.url });
 			}
 		}
 	});

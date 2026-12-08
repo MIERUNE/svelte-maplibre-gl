@@ -1,5 +1,11 @@
 # @svelte-maplibre-gl/terradraw
 
+## 2.1.1
+
+### Patch Changes
+
+- abe96c5: Restrict the `maplibre-gl` peer dependency to `<6.19.0`, since MapLibre GL JS 6.19.0 breaks this library.
+
 ## 2.1.0
 
 ### Minor Changes
