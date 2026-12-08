@@ -24,6 +24,12 @@ License: MIT or Apache 2.0
 npm install --save-dev svelte-maplibre-gl
 ```
 
+## MapLibre compatibility
+
+The packages support MapLibre GL JS 5.19 and later in the 5.x series, and MapLibre GL JS 6.x.
+Starting with MapLibre GL JS 6.7, an image source can start without a URL
+and receive one later through its reactive `url` prop.
+
 ## License
 
 Licensed under the [MIT License](./LICENSE-MIT.txt) or the [Apache License 2.0](./LICENSE-APACHE.txt), at your option.

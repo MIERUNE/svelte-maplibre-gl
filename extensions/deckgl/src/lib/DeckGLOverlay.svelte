@@ -49,17 +49,34 @@
 
 	type MapWithLegacyTransform = maplibregl.Map & {
 		transform?: unknown;
-		_camera?: { transform?: unknown };
+		_camera?: { transform?: unknown; projectedCamera?: { nearZ: number; farZ: number } };
 	};
 
 	function exposeLegacyTransformForDeckGL(map: maplibregl.Map) {
 		const m = map as MapWithLegacyTransform;
-		if (m.transform || !m._camera?.transform) return;
+		if (m.transform) return;
+
+		// MapLibre 6.19 removed the private camera transform. deck.gl
+		// still reads viewport dimensions, terrain elevation and fallback clip planes.
+		const publicTransform = {
+			get height() {
+				return map.getCanvas().clientHeight;
+			},
+			get elevation() {
+				return map.getCenterElevation();
+			},
+			get _nearZ() {
+				return m._camera?.projectedCamera?.nearZ;
+			},
+			get _farZ() {
+				return m._camera?.projectedCamera?.farZ;
+			}
+		};
 
 		Object.defineProperty(m, 'transform', {
 			configurable: true,
 			enumerable: false,
-			get: () => m._camera?.transform
+			get: () => m._camera?.transform ?? publicTransform
 		});
 	}
 
