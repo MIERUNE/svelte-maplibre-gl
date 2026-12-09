@@ -1,5 +1,11 @@
 # @svelte-maplibre-gl/deckgl
 
+## 2.0.4
+
+### Patch Changes
+
+- 2d82ea5: Support MapLibre GL JS 6.19 and later in the 6.x series. Keep the interleaved overlay's viewport, terrain elevation, and clip planes in sync with the map camera.
+
 ## 2.0.3
 
 ### Patch Changes
