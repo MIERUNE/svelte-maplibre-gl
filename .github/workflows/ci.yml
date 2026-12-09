@@ -12,7 +12,7 @@ on:
         required: false
         default: '5'
   schedule:
-    # Weekly (Mondays 06:00 UTC) — checks MapLibre GL JS 5.x compatibility even with no repo changes.
+    # Weekly (Mondays 06:00 UTC) — checks the latest MapLibre GL JS 5.x and 6.x releases even with no repo changes.
     - cron: '0 6 * * 1'
 
 jobs:
@@ -21,17 +21,32 @@ jobs:
     runs-on: ubuntu-latest
     permissions:
       contents: read
-    continue-on-error: ${{ matrix.maplibre.override }}
+    continue-on-error: ${{ matrix.maplibre.optional }}
     strategy:
       fail-fast: false
       matrix:
         maplibre:
           - job_name: Check + unit (maplibre-gl@catalog)
             override: false
+            optional: false
             version: catalog
+          # 6.16 is the last 6.x release whose camera still has `transform`, `getTransformForUpdate`
+          # and `_stop` (6.17 dropped `_stop`, 6.19 the rest). It covers the legacy 6.x camera path
+          # while the catalog tracks a newer release.
+          - job_name: Check packages (maplibre-gl@6.16)
+            override: true
+            optional: false
+            version: '6.16'
           - job_name: Check packages (maplibre-gl@v5)
             override: true
+            optional: true
             version: ${{ github.event.inputs.maplibre_version || '5' }}
+          # The peer range lets users install a new 6.x release before the catalog moves to it, and
+          # camera internals have changed in minor releases (6.17, 6.19). This leg gives early warning.
+          - job_name: Check packages (maplibre-gl@latest)
+            override: true
+            optional: true
+            version: '6'
     steps:
       - uses: actions/checkout@v7
 
@@ -61,7 +76,8 @@ jobs:
         if: matrix.maplibre.override
         env:
           WITH_MAPLIBRE_SKIP_RESTORE_INSTALL: '1'
-        run: node scripts/with-maplibre-version.mjs "${{ matrix.maplibre.version }}" pnpm run check:packages
+          MAPLIBRE_VERSION: ${{ matrix.maplibre.version }}
+        run: node scripts/with-maplibre-version.mjs "$MAPLIBRE_VERSION" pnpm run check:packages
 
   e2e:
     name: e2e (maplibre-gl@catalog)
@@ -113,12 +129,27 @@ jobs:
           path: playwright-report/
           retention-days: 7
 
-  e2e-v5:
-    name: e2e (maplibre-gl@v5)
+  e2e-compat:
+    name: e2e (maplibre-gl@${{ matrix.maplibre.label }})
     runs-on: ubuntu-24.04
     permissions:
       contents: read
-    continue-on-error: true
+    continue-on-error: ${{ matrix.maplibre.optional }}
+    strategy:
+      fail-fast: false
+      matrix:
+        maplibre:
+          # See the 6.16 leg of the `test` job.
+          - label: '6.16'
+            optional: false
+            version: '6.16'
+          - label: v5
+            optional: true
+            version: ${{ github.event.inputs.maplibre_version || '5' }}
+          # See the latest leg of the `test` job.
+          - label: latest
+            optional: true
+            version: '6'
     steps:
       - uses: actions/checkout@v7
 
@@ -150,12 +181,13 @@ jobs:
       - name: Run e2e tests with maplibre-gl override
         env:
           WITH_MAPLIBRE_SKIP_RESTORE_INSTALL: '1'
-        run: node scripts/with-maplibre-version.mjs "${{ github.event.inputs.maplibre_version || '5' }}" pnpm run test:e2e
+          MAPLIBRE_VERSION: ${{ matrix.maplibre.version }}
+        run: node scripts/with-maplibre-version.mjs "$MAPLIBRE_VERSION" pnpm run test:e2e
 
       - name: Upload Playwright report
         if: ${{ !cancelled() }}
         uses: actions/upload-artifact@v7
         with:
-          name: playwright-report-v5
+          name: playwright-report-${{ matrix.maplibre.label }}
           path: playwright-report/
           retention-days: 7
