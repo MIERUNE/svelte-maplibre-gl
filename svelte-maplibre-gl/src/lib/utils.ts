@@ -99,6 +99,9 @@ export function wouldChangePadding(current: maplibregl.PaddingOptions, next: map
  *
  * - MapLibre 5.x: `Map extends Camera`, so these members live directly on `map`.
  * - MapLibre 6.x: `Map` owns a separate `Camera` at `map._camera` and delegates camera methods to it.
+ * - MapLibre 6.17+: `_stop` is gone. `jumpTo` only interrupts animations and leaves gestures running.
+ * - MapLibre 6.19+: the camera keeps its state in a store and no longer has `transform` or
+ *   `getTransformForUpdate`. Read it through {@link cameraSnapshot} instead.
  */
 interface MapCamera {
 	transform?: CameraTransform;
@@ -122,6 +125,10 @@ export function getCamera(map: maplibregl.Map): MapCamera {
 /**
  * Reads the pending "desired state" camera transform, bridging the 5.x
  * `_getTransformForUpdate()` / 6.x `getTransformForUpdate()` rename.
+ *
+ * Returns `undefined` on MapLibre 6.19+, where camera updates are applied to the store
+ * synchronously, so the public getters already reflect them. Its successor there,
+ * `getStateForUpdate()`, is not a plain read: it starts a camera movement.
  */
 export function getUpdateTransform(camera: MapCamera): CameraTransform | undefined {
 	const resolve = camera.getTransformForUpdate ?? camera._getTransformForUpdate;
