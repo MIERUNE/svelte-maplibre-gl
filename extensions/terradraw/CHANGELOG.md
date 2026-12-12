@@ -1,5 +1,13 @@
 # @svelte-maplibre-gl/terradraw
 
+## 2.1.2
+
+### Patch Changes
+
+- 2d82ea5: Support MapLibre GL JS 6.19 and later in the 6.x series. Keep reactive camera bindings working after the legacy camera transform was removed.
+
+  Image sources can start without a URL on supported MapLibre versions. Initial global state also stays in sync when it changes before the first style has loaded.
+
 ## 2.1.1
 
 ### Patch Changes

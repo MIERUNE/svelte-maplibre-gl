@@ -1,5 +1,19 @@
 # svelte-maplibre-gl
 
+## 2.4.0
+
+### Minor Changes
+
+- 9bfc739: Add a reactive `touchRotate` prop to `MapLibre` to control touch rotation independently of touch zoom.
+
+### Patch Changes
+
+- 2d82ea5: Support MapLibre GL JS 6.19 and later in the 6.x series. Keep reactive camera bindings working after the legacy camera transform was removed.
+
+  Image sources can start without a URL on supported MapLibre versions. Initial global state also stays in sync when it changes before the first style has loaded.
+
+- 6e799f1: Skip redundant camera jumps when a partial `padding` update leaves all specified edges unchanged.
+
 ## 2.3.0
 
 ### Minor Changes
