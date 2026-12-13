@@ -18,5 +18,5 @@
 			}
 		}
 	],
-	"tailwindStylesheet": "./src/app.css"
+	"tailwindStylesheet": "./docs/src/app.css"
 }

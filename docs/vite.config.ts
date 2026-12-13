@@ -8,7 +8,7 @@ import { searchForWorkspaceRoot } from 'vite';
 import { mdsvex, escapeSvelte, type MdsvexOptions } from 'mdsvex';
 import { createHighlighter } from 'shiki';
 import type { PreprocessorGroup } from 'svelte/compiler';
-import { defineConfig } from 'vitest/config';
+import { defineConfig } from 'vite';
 
 const theme = 'github-dark-default';
 const highlighter = await createHighlighter({
@@ -59,12 +59,12 @@ export default defineConfig({
 		//svelteDocgenPlugin(),
 		tailwindcss(),
 		sveltekit({
-			adapter: adapter(),
+			adapter: adapter({ config: '../wrangler.jsonc' }),
 			alias: {
 				$lib: 'src/lib',
 				$content: 'src/content',
-				$svmlgl: 'svelte-maplibre-gl/src/lib',
-				$svmlglext: 'extensions/'
+				$svmlgl: '../svelte-maplibre-gl/src/lib',
+				$svmlglext: '../extensions/'
 			},
 			preprocess: [vitePreprocess(), mdsvex(mdsvexOptions), modernizeModuleScriptSyntax],
 			extensions: ['.svelte', '.svx', '.svelte.md']
@@ -102,9 +102,5 @@ export default defineConfig({
 					noExternal: ['maplibre-gl'],
 					optimizeDeps: { include: ['maplibre-gl'] }
 				}
-			: undefined,
-
-	test: {
-		include: ['src/**/*.{test,spec}.{js,ts}']
-	}
+			: undefined
 });
