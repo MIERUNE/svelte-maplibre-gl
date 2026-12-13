@@ -198,14 +198,16 @@ class MapContext {
 		return layers;
 	}
 
-	setStyle(style: string | StyleSpecification | null) {
+	setStyle(style: string | StyleSpecification | null, globalState?: Record<string, unknown>) {
 		const { userSources: addedSources } = this;
 		if (!style) {
 			this.map?.setStyle(null);
 			return;
 		}
 
-		this.map?.setStyle($state.snapshot(style) as string | StyleSpecification, {
+		const options = {
+			// Initialize the style with the overrides while retaining its own defaults.
+			...(globalState && { globalState }),
 			// Preserves user styles when the base style changes
 			transformStyle: ((previous, next) => {
 				this.baseLight = next.light;
@@ -236,7 +238,8 @@ class MapContext {
 					layers
 				};
 			}) satisfies maplibregl.TransformStyleFunction
-		});
+		};
+		this.map?.setStyle($state.snapshot(style) as string | StyleSpecification, options);
 	}
 }
 
