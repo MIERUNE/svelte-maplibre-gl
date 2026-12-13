@@ -74,4 +74,28 @@ describe('query feature reuse', () => {
 		expect(isSameFeatureList([feature(1), feature(2)], [feature(2), feature(1)])).toBe(false);
 		expect(isSameFeatureList([feature(1)], [feature(1), feature(1)])).toBe(false);
 	});
+
+	it('detects changes to the evaluated layer', () => {
+		const withRadius = (radius: number) =>
+			({
+				...feature(1),
+				layer: { id: 'points', type: 'circle', paint: { 'circle-radius': radius } }
+			}) as MapGeoJSONFeature;
+		const previous = [withRadius(4)];
+		const next = withRadius(10);
+		expect(isSameFeature(previous[0], next)).toBe(false);
+		const result = reuseFeatures(previous, [next], byId);
+		expect(result[0]).toBe(next);
+		expect((result[0].layer.paint as Record<string, number>)['circle-radius']).toBe(10);
+	});
+
+	it('requires the same keys, including keys with undefined values', () => {
+		expect(isSameFeature(feature(1, [0, 0], { x: undefined }), feature(1, [0, 0], { y: undefined }))).toBe(false);
+	});
+
+	it('compares nested properties by value', () => {
+		const nested = () => feature(1, [0, 0], { tags: { kind: 'stop', lines: ['A', 'B'] } });
+		expect(isSameFeature(nested(), nested())).toBe(true);
+		expect(isSameFeature(nested(), feature(1, [0, 0], { tags: { kind: 'stop', lines: ['A'] } }))).toBe(false);
+	});
 });

@@ -7,54 +7,43 @@ export function compareFeatureIds(a: maplibregl.MapGeoJSONFeature, b: maplibregl
 	return collator.compare(String(a.id), String(b.id));
 }
 
-function shallowEqual(a: unknown, b: unknown): boolean {
-	if (a === b) return true;
+const hasOwn = (value: object, key: string) => Object.prototype.hasOwnProperty.call(value, key);
+
+/** Structural equality for the plain JSON-like values that queries return. */
+function deepEqual(a: unknown, b: unknown): boolean {
+	if (Object.is(a, b)) return true;
 	if (!a || !b || typeof a !== 'object' || typeof b !== 'object') return false;
+	if (Array.isArray(a)) {
+		if (!Array.isArray(b) || a.length !== b.length) return false;
+		for (let i = 0; i < a.length; i++) {
+			if (!deepEqual(a[i], b[i])) return false;
+		}
+		return true;
+	}
+	if (Array.isArray(b)) return false;
 	const aKeys = Object.keys(a);
 	if (aKeys.length !== Object.keys(b).length) return false;
 	for (const key of aKeys) {
-		if (!Object.is((a as Record<string, unknown>)[key], (b as Record<string, unknown>)[key])) return false;
+		if (!hasOwn(b, key)) return false;
+		if (!deepEqual((a as Record<string, unknown>)[key], (b as Record<string, unknown>)[key])) return false;
 	}
 	return true;
 }
 
-function sameCoordinates(a: unknown, b: unknown): boolean {
-	if (a === b) return true;
-	if (!Array.isArray(a) || !Array.isArray(b) || a.length !== b.length) return false;
-	for (let i = 0; i < a.length; i++) {
-		if (!sameCoordinates(a[i], b[i])) return false;
-	}
-	return true;
-}
-
-type Geometry = maplibregl.MapGeoJSONFeature['geometry'];
-type GeometryCollection = Extract<Geometry, { type: 'GeometryCollection' }>;
-type SimpleGeometry = Exclude<Geometry, GeometryCollection>;
-
-function sameGeometry(a: Geometry, b: Geometry): boolean {
-	if (a === b) return true;
-	if (!a || !b || a.type !== b.type) return false;
-	if (a.type === 'GeometryCollection') {
-		const others = (b as GeometryCollection).geometries;
-		return (
-			a.geometries.length === others.length &&
-			a.geometries.every((g: Geometry, i: number) => sameGeometry(g, others[i]))
-		);
-	}
-	return sameCoordinates(a.coordinates, (b as SimpleGeometry).coordinates);
-}
-
-/** Whether two query results describe the same feature with the same geometry, properties, and state. */
+/**
+ * Whether two query results describe the same feature with the same layer, properties, state, and geometry.
+ * The layer is compared in full because rendered features carry its evaluated `paint` and `layout`.
+ */
 export function isSameFeature(a: maplibregl.MapGeoJSONFeature, b: maplibregl.MapGeoJSONFeature): boolean {
 	return (
 		a === b ||
 		(a.id === b.id &&
 			a.source === b.source &&
 			a.sourceLayer === b.sourceLayer &&
-			a.layer?.id === b.layer?.id &&
-			shallowEqual(a.properties, b.properties) &&
-			shallowEqual(a.state, b.state) &&
-			sameGeometry(a.geometry, b.geometry))
+			deepEqual(a.properties, b.properties) &&
+			deepEqual(a.state, b.state) &&
+			deepEqual(a.layer, b.layer) &&
+			deepEqual(a.geometry, b.geometry))
 	);
 }
 
