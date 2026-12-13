@@ -56,9 +56,30 @@
 		features = queriedFeatures;
 	});
 
+	// The same feature can be returned once per tile it crosses and once per layer, so the ID alone is not unique.
+	let items = $derived.by(() => {
+		const counts: Record<string, number> = Object.create(null);
+		return features.map((feature) => {
+			const base = JSON.stringify([
+				feature.layer?.id,
+				feature.source,
+				feature.sourceLayer,
+				typeof feature.id,
+				feature.id
+			]);
+			const count = counts[base] ?? 0;
+			counts[base] = count + 1;
+			return { feature, key: `${base}:${count}` };
+		});
+	});
+
 	onDestroy(() => {
 		features = [];
 	});
 </script>
 
-{#if children}{#each features as feature (feature.id)}{@render children(feature)}{/each}{/if}
+{#if children}
+	{#each items as { feature, key } (key)}
+		{@render children(feature)}
+	{/each}
+{/if}
