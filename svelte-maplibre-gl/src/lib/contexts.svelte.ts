@@ -11,7 +11,7 @@ import type {
 	StyleSpecification,
 	TerrainSpecification
 } from 'maplibre-gl';
-import { getContext, setContext } from 'svelte';
+import { getContext, setContext, untrack } from 'svelte';
 import { SvelteSet } from 'svelte/reactivity';
 
 const MAP_CONTEXT_KEY = Symbol('MapLibre map context');
@@ -198,7 +198,11 @@ class MapContext {
 		return layers;
 	}
 
-	setStyle(style: string | StyleSpecification | null, globalState?: Record<string, unknown>) {
+	setStyle(
+		style: string | StyleSpecification | null,
+		globalState?: Record<string, unknown>,
+		transformStyle?: maplibregl.TransformStyleFunction
+	) {
 		const { userSources: addedSources } = this;
 		if (!style) {
 			this.map?.setStyle(null);
@@ -209,7 +213,8 @@ class MapContext {
 			// Initialize the style with the overrides while retaining its own defaults.
 			...(globalState && { globalState }),
 			// Preserves user styles when the base style changes
-			transformStyle: ((previous, next) => {
+			transformStyle: ((previous, baseStyle) => {
+				const next = transformStyle?.(previous, baseStyle) ?? baseStyle;
 				this.baseLight = next.light;
 				this.baseProjection = next.projection;
 				this.baseSky = next.sky;
@@ -219,7 +224,7 @@ class MapContext {
 					return next;
 				}
 
-				const sources = next.sources;
+				const sources = { ...next.sources };
 				for (const [key, value] of Object.entries(previous.sources!)) {
 					if (addedSources.has(key)) {
 						sources[key] = value;
@@ -239,7 +244,12 @@ class MapContext {
 				};
 			}) satisfies maplibregl.TransformStyleFunction
 		};
-		this.map?.setStyle($state.snapshot(style) as string | StyleSpecification, options);
+		const map = this.map;
+		if (map) {
+			const nextStyle = $state.snapshot(style) as string | StyleSpecification;
+			// Applying the style can synchronously invoke user callbacks.
+			untrack(() => map.setStyle(nextStyle, options));
+		}
 	}
 }
 
