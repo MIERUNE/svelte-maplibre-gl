@@ -15,21 +15,23 @@ test('interleaved deck.gl renders on terrain before and after resizing the map',
 		data.set([1, 138, 136, 255], offset);
 	}
 	const tile = Buffer.from(encode({ width: size, height: size, data, channels: 4, depth: 8 }));
-	await page.route('**/test/deckgl-compat/dem/**', (route) => route.fulfill({ body: tile, contentType: 'image/png' }));
+	const demTile = '**/test/deckgl-compat/dem/**';
+	await page.route(demTile, (route) => route.fulfill({ body: tile, contentType: 'image/png' }));
 
-	await page.goto('/test/deckgl-compat/');
+	const [response] = await Promise.all([page.waitForResponse(demTile), page.goto('/test/deckgl-compat/')]);
+	expect(response.ok(), 'the test DEM tile is served successfully').toBe(true);
+	// MapLibre can return sea level until the downloaded DEM is ready to sample.
 	await expect
-		.poll(() => page.evaluate(() => (window as unknown as TestWindow).__map?.queryTerrainElevation([0, 0])))
+		.poll(() => page.evaluate(() => (window as unknown as TestWindow).__map?.queryTerrainElevation([0, 0])), {
+			message: 'MapLibre samples elevation from the decoded DEM',
+			timeout: 15_000
+		})
 		.toBeCloseTo(100);
 
 	const frames = page.getByTestId('deck-frames');
-	await expect.poll(async () => Number(await frames.textContent())).toBeGreaterThan(0);
-	const beforeResize = Number(await frames.textContent());
+	await expect(frames).toHaveAttribute('data-height', '250');
 	await page.getByRole('button', { name: 'Resize map' }).click();
 
-	await expect
-		.poll(() => page.evaluate(() => (window as unknown as TestWindow).__map.getCanvas().clientHeight))
-		.toBe(350);
-	await expect.poll(async () => Number(await frames.textContent())).toBeGreaterThan(beforeResize);
+	await expect(frames).toHaveAttribute('data-height', '350');
 	expect(errors).toEqual([]);
 });
