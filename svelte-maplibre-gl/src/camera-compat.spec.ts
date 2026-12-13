@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { Map } from 'maplibre-gl';
-import { cameraSnapshot, getCamera, getUpdateTransform } from '../svelte-maplibre-gl/src/lib/utils';
+import { cameraSnapshot, getCamera, getUpdateTransform } from './lib/utils';
 
 describe('camera compatibility', () => {
 	it('reads public camera state when the internal transform is absent', () => {

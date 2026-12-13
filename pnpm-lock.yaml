@@ -64,22 +64,6 @@ overrides:
 importers:
 
   .:
-    dependencies:
-      '@svelte-maplibre-gl/contour':
-        specifier: workspace:*
-        version: link:extensions/contour
-      '@svelte-maplibre-gl/deckgl':
-        specifier: workspace:*
-        version: link:extensions/deckgl
-      '@svelte-maplibre-gl/pmtiles':
-        specifier: workspace:*
-        version: link:extensions/pmtiles
-      '@svelte-maplibre-gl/terradraw':
-        specifier: workspace:*
-        version: link:extensions/terradraw
-      svelte-maplibre-gl:
-        specifier: workspace:*
-        version: link:svelte-maplibre-gl
     devDependencies:
       '@changesets/changelog-github':
         specifier: ^0.7.0
@@ -87,6 +71,82 @@ importers:
       '@changesets/cli':
         specifier: ^2.31.0
         version: 2.31.0(@types/node@25.6.2)
+      '@eslint/js':
+        specifier: ^10.0.1
+        version: 10.0.1(eslint@10.16.0(jiti@2.7.0))
+      '@playwright/test':
+        specifier: ^1.59.1
+        version: 1.59.1
+      '@types/node':
+        specifier: ^25.6.2
+        version: 25.6.2
+      eslint:
+        specifier: ^10.16.0
+        version: 10.16.0(jiti@2.7.0)
+      eslint-config-prettier:
+        specifier: ^10.1.8
+        version: 10.1.8(eslint@10.16.0(jiti@2.7.0))
+      eslint-plugin-svelte:
+        specifier: ^3.17.1
+        version: 3.17.1(eslint@10.16.0(jiti@2.7.0))(svelte@5.60.2(@typescript-eslint/types@8.75.0))
+      fast-png:
+        specifier: ^8.0.0
+        version: 8.0.0
+      globals:
+        specifier: ^17.6.0
+        version: 17.6.0
+      maplibre-gl:
+        specifier: 'catalog:'
+        version: 6.21.0
+      pkg-pr-new:
+        specifier: ^0.0.71
+        version: 0.0.71
+      prettier:
+        specifier: ^3.8.3
+        version: 3.8.3
+      prettier-plugin-svelte:
+        specifier: ^3.5.1
+        version: 3.5.1(prettier@3.8.3)(svelte@5.60.2(@typescript-eslint/types@8.75.0))
+      prettier-plugin-tailwindcss:
+        specifier: ^0.8.0
+        version: 0.8.0(prettier-plugin-svelte@3.5.1(prettier@3.8.3)(svelte@5.60.2(@typescript-eslint/types@8.75.0)))(prettier@3.8.3)
+      svelte:
+        specifier: 'catalog:'
+        version: 5.60.2(@typescript-eslint/types@8.75.0)
+      turbo:
+        specifier: ^2.9.14
+        version: 2.9.14
+      typescript:
+        specifier: 'catalog:'
+        version: 6.0.3
+      typescript-eslint:
+        specifier: ^8.75.0
+        version: 8.75.0(eslint@10.16.0(jiti@2.7.0))(typescript@6.0.3)
+      vitest:
+        specifier: ^4.1.12
+        version: 4.1.12(@types/node@25.6.2)(vite@8.4.1(@types/node@25.6.2)(esbuild@0.28.2)(jiti@2.7.0))
+      wrangler:
+        specifier: ^4.118.0
+        version: 4.171.1(@types/node@25.6.2)(vitest@4.1.12(@types/node@25.6.2)(vite@8.4.1(@types/node@25.6.2)(esbuild@0.28.2)(jiti@2.7.0)))
+
+  docs:
+    dependencies:
+      '@svelte-maplibre-gl/contour':
+        specifier: workspace:*
+        version: link:../extensions/contour
+      '@svelte-maplibre-gl/deckgl':
+        specifier: workspace:*
+        version: link:../extensions/deckgl
+      '@svelte-maplibre-gl/pmtiles':
+        specifier: workspace:*
+        version: link:../extensions/pmtiles
+      '@svelte-maplibre-gl/terradraw':
+        specifier: workspace:*
+        version: link:../extensions/terradraw
+      svelte-maplibre-gl:
+        specifier: workspace:*
+        version: link:../svelte-maplibre-gl
+    devDependencies:
       '@deck.gl/core':
         specifier: 'catalog:'
         version: 9.3.2
@@ -102,27 +162,18 @@ importers:
       '@docsearch/js':
         specifier: ^4.6.3
         version: 4.6.3
-      '@eslint/js':
-        specifier: ^10.0.1
-        version: 10.0.1(eslint@10.16.0(jiti@2.7.0))
       '@internationalized/date':
         specifier: ^3.12.1
         version: 3.12.1
       '@lucide/svelte':
         specifier: ^1.14.0
         version: 1.14.0(svelte@5.60.2(@typescript-eslint/types@8.75.0))
-      '@playwright/test':
-        specifier: ^1.59.1
-        version: 1.59.1
       '@sveltejs/adapter-cloudflare':
         specifier: ^8.0.4
         version: 8.0.4(@sveltejs/kit@3.5.0(@sveltejs/vite-plugin-svelte@7.1.2(svelte@5.60.2(@typescript-eslint/types@8.75.0))(vite@8.4.1(@types/node@25.6.2)(esbuild@0.28.2)(jiti@2.7.0)))(svelte@5.60.2(@typescript-eslint/types@8.75.0))(typescript@6.0.3)(vite@8.4.1(@types/node@25.6.2)(esbuild@0.28.2)(jiti@2.7.0)))(@types/node@25.6.2)(vite@8.4.1(@types/node@25.6.2)(esbuild@0.28.2)(jiti@2.7.0))(workerd@1.20261203.1)(wrangler@4.171.1(@types/node@25.6.2)(vitest@4.1.12(@types/node@25.6.2)(vite@8.4.1(@types/node@25.6.2)(esbuild@0.28.2)(jiti@2.7.0))))
       '@sveltejs/kit':
         specifier: 'catalog:'
         version: 3.5.0(@sveltejs/vite-plugin-svelte@7.1.2(svelte@5.60.2(@typescript-eslint/types@8.75.0))(vite@8.4.1(@types/node@25.6.2)(esbuild@0.28.2)(jiti@2.7.0)))(svelte@5.60.2(@typescript-eslint/types@8.75.0))(typescript@6.0.3)(vite@8.4.1(@types/node@25.6.2)(esbuild@0.28.2)(jiti@2.7.0))
-      '@sveltejs/package':
-        specifier: 'catalog:'
-        version: 3.0.3(svelte@5.60.2(@typescript-eslint/types@8.75.0))(typescript@6.0.3)
       '@sveltejs/vite-plugin-svelte':
         specifier: 'catalog:'
         version: 7.1.2(svelte@5.60.2(@typescript-eslint/types@8.75.0))(vite@8.4.1(@types/node@25.6.2)(esbuild@0.28.2)(jiti@2.7.0))
@@ -147,24 +198,6 @@ importers:
       clsx:
         specifier: ^2.1.1
         version: 2.1.1
-      eslint:
-        specifier: ^10.16.0
-        version: 10.16.0(jiti@2.7.0)
-      eslint-config-prettier:
-        specifier: ^10.1.8
-        version: 10.1.8(eslint@10.16.0(jiti@2.7.0))
-      eslint-plugin-svelte:
-        specifier: ^3.17.1
-        version: 3.17.1(eslint@10.16.0(jiti@2.7.0))(svelte@5.60.2(@typescript-eslint/types@8.75.0))
-      fast-png:
-        specifier: ^8.0.0
-        version: 8.0.0
-      globals:
-        specifier: ^17.6.0
-        version: 17.6.0
-      install:
-        specifier: ^0.13.0
-        version: 0.13.0
       maplibre-contour:
         specifier: 'catalog:'
         version: 0.1.0
@@ -180,24 +213,9 @@ importers:
       pathe:
         specifier: ^2.0.3
         version: 2.0.3
-      pkg-pr-new:
-        specifier: ^0.0.71
-        version: 0.0.71
       pmtiles:
         specifier: 'catalog:'
         version: 4.4.1
-      prettier:
-        specifier: ^3.8.3
-        version: 3.8.3
-      prettier-plugin-svelte:
-        specifier: ^3.5.1
-        version: 3.5.1(prettier@3.8.3)(svelte@5.60.2(@typescript-eslint/types@8.75.0))
-      prettier-plugin-tailwindcss:
-        specifier: ^0.8.0
-        version: 0.8.0(prettier-plugin-svelte@3.5.1(prettier@3.8.3)(svelte@5.60.2(@typescript-eslint/types@8.75.0)))(prettier@3.8.3)
-      publint:
-        specifier: 'catalog:'
-        version: 0.3.20
       shiki:
         specifier: ^4.0.2
         version: 4.0.2
@@ -234,21 +252,12 @@ importers:
       three:
         specifier: ^0.184.0
         version: 0.184.0
-      turbo:
-        specifier: ^2.9.14
-        version: 2.9.14
       typescript:
         specifier: 'catalog:'
         version: 6.0.3
-      typescript-eslint:
-        specifier: ^8.75.0
-        version: 8.75.0(eslint@10.16.0(jiti@2.7.0))(typescript@6.0.3)
       vite:
         specifier: 'catalog:'
         version: 8.4.1(@types/node@25.6.2)(esbuild@0.28.2)(jiti@2.7.0)
-      vitest:
-        specifier: ^4.1.12
-        version: 4.1.12(@types/node@25.6.2)(vite@8.4.1(@types/node@25.6.2)(esbuild@0.28.2)(jiti@2.7.0))
       wrangler:
         specifier: ^4.118.0
         version: 4.171.1(@types/node@25.6.2)(vitest@4.1.12(@types/node@25.6.2)(vite@8.4.1(@types/node@25.6.2)(esbuild@0.28.2)(jiti@2.7.0)))
@@ -2268,10 +2277,6 @@ packages:
 
   inline-style-parser@0.2.7:
     resolution: {integrity: sha512-Nb2ctOyNR8DqQoR0OwRG95uNWIC0C1lCgf5Naz5H6Ji72KZ8OcFZLz2P5sNgwlyoJ8Yif11oMuYs5pBQa86csA==}
-
-  install@0.13.0:
-    resolution: {integrity: sha512-zDml/jzr2PKU9I8J/xyZBQn8rPCAY//UOYNmR01XwNwyfhEWObo2SWfSl1+0tm1u6PhxLwDnfsT/6jB7OUxqFA==}
-    engines: {node: '>= 0.10'}
 
   iobuffer@6.0.1:
     resolution: {integrity: sha512-SZWYkWNfjIXIBYSDpXDYIgshqtbOPsi4lviawAEceR1Kqk+sHDlcQjWrzNQsii80AyBY0q5c8HCTNjqo74ul+Q==}
@@ -5343,8 +5348,6 @@ snapshots:
   imurmurhash@0.1.4: {}
 
   inline-style-parser@0.2.7: {}
-
-  install@0.13.0: {}
 
   iobuffer@6.0.1: {}
 
