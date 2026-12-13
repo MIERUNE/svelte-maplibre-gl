@@ -308,8 +308,7 @@
 			if (!map) {
 				return;
 			}
-			const camera = getCamera(map);
-			const tr = camera.transform ?? cameraSnapshot(map);
+			const tr = cameraSnapshot(map);
 			if (center) {
 				const _center = maplibregl.LngLat.convert(center);
 				if (_center.lat !== tr.center.lat || _center.lng !== tr.center.lng) {
