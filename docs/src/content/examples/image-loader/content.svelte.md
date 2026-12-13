@@ -13,4 +13,9 @@ original: https://maplibre.org/maplibre-gl-js/docs/examples/add-a-stretchable-im
 
 <Demo />
 
+Here `ImageLoader` loads all the icons before adding the symbol layer. If the icon IDs
+come from your data and you want to load them on demand, pass `missingStyleImageResolver`
+to `MapLibre` (MapLibre GL JS 6.0+). The callback receives the missing ID. Use `bind:map`
+and call `map.addImage(id, image)` before the callback or its promise completes.
+
 <CodeBlock content={demoRaw} {shiki} />

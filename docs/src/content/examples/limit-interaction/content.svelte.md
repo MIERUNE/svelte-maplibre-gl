@@ -13,4 +13,9 @@ original: https://maplibre.org/maplibre-gl-js/docs/examples/toggle-interactions/
 
 <Demo />
 
+The **Drag Rotate** checkbox toggles mouse rotation. With MapLibre GL JS 6.15+,
+you can also pass `dragRotate={{ around: 'pointer' }}` to rotate around the point where
+the drag starts. For linear rotation around the map center, use
+`dragRotate={{ around: 'center', movement: 'linear' }}`.
+
 <CodeBlock content={demoRaw} {shiki} />
