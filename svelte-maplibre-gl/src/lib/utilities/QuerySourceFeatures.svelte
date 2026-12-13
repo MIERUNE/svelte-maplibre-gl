@@ -42,14 +42,11 @@
 
 		// deduplicate
 		// eslint-disable-next-line svelte/prefer-svelte-reactivity
-		let closed = new Set();
+		const ids = new Set<number | string>();
 		queriedFeature = queriedFeature.filter((feature) => {
-			if (feature.id !== undefined) {
-				if (closed.has(feature.id)) {
-					return false;
-				}
-			}
-			closed.add(feature.id);
+			if (feature.id === undefined) return true;
+			if (ids.has(feature.id)) return false;
+			ids.add(feature.id);
 			return true;
 		});
 
@@ -66,4 +63,8 @@
 	});
 </script>
 
-{#if children}{#each features as feature (feature.id)}{@render children(feature)}{/each}{/if}
+{#if children}
+	{#each features as feature, index (feature.id === undefined ? `index:${index}` : `id:${typeof feature.id}:${feature.id}`)}
+		{@render children(feature)}
+	{/each}
+{/if}

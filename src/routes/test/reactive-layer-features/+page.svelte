@@ -1,0 +1,41 @@
+<script lang="ts">
+	import 'svelte-maplibre-gl/vite';
+	import type { FeatureCollection, Point } from 'geojson';
+	import type { CircleLayerSpecification, FilterSpecification, Map } from 'maplibre-gl';
+	import { CircleLayer, GeoJSONSource, MapLibre, QuerySourceFeatures } from 'svelte-maplibre-gl';
+
+	const data: FeatureCollection<Point> = {
+		type: 'FeatureCollection',
+		features: [
+			{ type: 'Feature', geometry: { type: 'Point', coordinates: [0.2, 0.2] }, properties: { name: 'First point' } },
+			{ type: 'Feature', geometry: { type: 'Point', coordinates: [0.3, 0.3] }, properties: { name: 'Second point' } }
+		]
+	};
+
+	let map = $state.raw<Map>();
+	let paint = $state<NonNullable<CircleLayerSpecification['paint']>>({ 'circle-radius': 4 });
+	let layout = $state<NonNullable<CircleLayerSpecification['layout']>>({ visibility: 'visible' });
+	let filter = $state<['==', ['get', string], string]>(['==', ['get', 'name'], 'First point']);
+
+	$effect(() => {
+		(window as unknown as { __map?: Map }).__map = map;
+	});
+
+	function updateLayer() {
+		paint['circle-radius'] = Number(paint['circle-radius']) + 3;
+		layout.visibility = layout.visibility === 'visible' ? 'none' : 'visible';
+		filter[2] = filter[2] === 'First point' ? 'Second point' : 'First point';
+	}
+</script>
+
+<button onclick={updateLayer}>Update layer</button>
+<MapLibre bind:map style="/reactive-layer-style.json" class="h-[200px] w-full" zoom={7} center={[0.25, 0.25]}>
+	<GeoJSONSource id="points" {data} buffer={0}>
+		<CircleLayer id="point-layer" {paint} {layout} filter={filter satisfies FilterSpecification} />
+		<QuerySourceFeatures>
+			{#snippet children(feature)}
+				<span data-point>{feature.properties.name}</span>
+			{/snippet}
+		</QuerySourceFeatures>
+	</GeoJSONSource>
+</MapLibre>

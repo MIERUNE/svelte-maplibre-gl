@@ -132,45 +132,53 @@
 
 	let prevPaint: Record<string, unknown> = untrack(() => $state.snapshot(paint) ?? {});
 	$effect(() => {
-		paint;
+		const nextPaint = $state.snapshot(paint) ?? {};
 		if (!firstRun) {
-			mapCtx.waitForStyleLoaded((map) => {
-				// eslint-disable-next-line svelte/prefer-svelte-reactivity
-				const keysRemoved = new Set(Object.keys(prevPaint));
-				const _paint = $state.snapshot(paint) ?? {};
-				for (const [key, value] of Object.entries(_paint)) {
-					keysRemoved.delete(key);
-					if (prevPaint[key] !== value) {
-						map.setPaintProperty(id, key as keyof maplibregl.AllPaintProperties, value);
+			const abortController = new AbortController();
+			mapCtx.waitForStyleLoaded(
+				(map) => {
+					// eslint-disable-next-line svelte/prefer-svelte-reactivity
+					const keysRemoved = new Set(Object.keys(prevPaint));
+					for (const [key, value] of Object.entries(nextPaint)) {
+						keysRemoved.delete(key);
+						if (prevPaint[key] !== value) {
+							map.setPaintProperty(id, key as keyof maplibregl.AllPaintProperties, value);
+						}
 					}
-				}
-				for (const key of keysRemoved) {
-					map.setPaintProperty(id, key as keyof maplibregl.AllPaintProperties, undefined);
-				}
-				prevPaint = _paint;
-			});
+					for (const key of keysRemoved) {
+						map.setPaintProperty(id, key as keyof maplibregl.AllPaintProperties, undefined);
+					}
+					prevPaint = nextPaint;
+				},
+				{ signal: abortController.signal }
+			);
+			return () => abortController.abort();
 		}
 	});
 
 	let prevLayout: Record<string, unknown> = untrack(() => $state.snapshot(layout) ?? {});
 	$effect(() => {
-		layout;
+		const nextLayout = $state.snapshot(layout) ?? {};
 		if (!firstRun) {
-			mapCtx.waitForStyleLoaded((map) => {
-				// eslint-disable-next-line svelte/prefer-svelte-reactivity
-				const keysRemoved = new Set(Object.keys(prevLayout));
-				const _layout = $state.snapshot(layout) ?? {};
-				for (const [key, value] of Object.entries(_layout)) {
-					keysRemoved.delete(key);
-					if (prevLayout[key] !== value) {
-						map.setLayoutProperty(id, key as keyof maplibregl.AllLayoutProperties, value);
+			const abortController = new AbortController();
+			mapCtx.waitForStyleLoaded(
+				(map) => {
+					// eslint-disable-next-line svelte/prefer-svelte-reactivity
+					const keysRemoved = new Set(Object.keys(prevLayout));
+					for (const [key, value] of Object.entries(nextLayout)) {
+						keysRemoved.delete(key);
+						if (prevLayout[key] !== value) {
+							map.setLayoutProperty(id, key as keyof maplibregl.AllLayoutProperties, value);
+						}
 					}
-				}
-				for (const key of keysRemoved) {
-					map.setLayoutProperty(id, key as keyof maplibregl.AllLayoutProperties, undefined);
-				}
-				prevLayout = _layout;
-			});
+					for (const key of keysRemoved) {
+						map.setLayoutProperty(id, key as keyof maplibregl.AllLayoutProperties, undefined);
+					}
+					prevLayout = nextLayout;
+				},
+				{ signal: abortController.signal }
+			);
+			return () => abortController.abort();
 		}
 	});
 
@@ -185,11 +193,11 @@
 	});
 
 	$effect(() => {
-		filter;
+		const nextFilter = $state.snapshot(filter) as maplibregl.FilterSpecification;
 		if (!firstRun) {
-			mapCtx.waitForStyleLoaded((map) => {
-				map.setFilter(id, $state.snapshot(filter) as maplibregl.FilterSpecification);
-			});
+			const abortController = new AbortController();
+			mapCtx.waitForStyleLoaded((map) => map.setFilter(id, nextFilter), { signal: abortController.signal });
+			return () => abortController.abort();
 		}
 	});
 
