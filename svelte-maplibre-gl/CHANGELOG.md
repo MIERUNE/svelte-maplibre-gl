@@ -1,5 +1,17 @@
 # svelte-maplibre-gl
 
+## 2.4.1
+
+### Patch Changes
+
+- 6b07167: Preserve `transformStyle` when changing the map style, forward updated `dragRotate` options, and expose the `style.load` event as a component callback.
+- ae3e4fd: Read camera bindings through MapLibre's public getters on every supported version. A partial `padding` binding is no longer replaced with all four edges on MapLibre 6.18 and earlier when the omitted edges are zero, matching 6.19 and later.
+- a6abd8f: Add a `missingStyleImageResolver` prop to `MapLibre` for resolving missing style images on MapLibre GL JS 6.0 and later.
+- 2da9a07: Apply in-place updates to layer paint, layout, and filters. Render source query results even when features have no IDs.
+- 8571a60: Skip redundant updates in `QuerySourceFeatures`. While the map moves, unchanged query results no longer replace `features` or re-render every child, and unchanged features keep their object identity when the result changes.
+- 3150a23: Preserve `globalState` overrides across style changes and reconnect source bindings when MapLibre rebuilds the style.
+- 47cb890: Fix `QueryRenderedFeatures` children when a query returns the same feature more than once, such as a polygon that crosses tile boundaries or a feature drawn by several layers.
+
 ## 2.4.0
 
 ### Minor Changes
