@@ -1,7 +1,7 @@
 packages:
   - svelte-maplibre-gl
   - extensions/*
-  - .
+  - docs
 
 catalog:
   '@deck.gl/core': ^9.3.2

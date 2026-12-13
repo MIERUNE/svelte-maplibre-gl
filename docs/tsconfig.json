@@ -13,6 +13,6 @@
 		"moduleResolution": "bundler"
 		// "types": ["vite-plugin-svelte-docgen"]
 	},
-	"include": ["src", "e2e", "*.js", "*.ts"],
-	"exclude": ["node_modules", "dist", "**/dist", "extensions/*/dist", "svelte-maplibre-gl/dist"]
+	"include": ["src", "../e2e", "../playwright*.ts", "*.js", "*.ts"],
+	"exclude": ["node_modules", "dist", "**/dist"]
 }

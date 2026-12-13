@@ -19,6 +19,15 @@
 		"lint": {},
 		"test": {},
 		"test:e2e": {},
-		"preview": {}
+		"preview": {},
+		"@svelte-maplibre-gl/docs#build": {
+			"dependsOn": ["^build"],
+			"inputs": ["$TURBO_DEFAULT$", "$TURBO_ROOT$/wrangler.jsonc"],
+			"outputs": [".svelte-kit/**"]
+		},
+		"@svelte-maplibre-gl/docs#check": {
+			"dependsOn": ["^build", "^check"],
+			"inputs": ["$TURBO_DEFAULT$", "$TURBO_ROOT$/e2e/**", "$TURBO_ROOT$/playwright*.ts", "$TURBO_ROOT$/wrangler.jsonc"]
+		}
 	}
 }

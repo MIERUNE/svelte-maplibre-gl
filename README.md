@@ -16,7 +16,7 @@
 
 License: MIT or Apache 2.0
 
-<img alt="hero image" src="./src/lib/assets/hero.svg" width="100%">
+<img alt="hero image" src="./docs/src/lib/assets/hero.svg" width="100%">
 
 ## Installation
 
@@ -50,6 +50,12 @@ Everyone is welcome to contribute to this project! There are many ways to suppor
 - Any other ideas you might have!
 
 Your contributions are greatly appreciated.
+
+### Local development
+
+Run `pnpm install` and `pnpm dev` from the repository root. The SvelteKit app in
+`docs/` serves the documentation, examples, and test pages in `docs/src/routes/test/`.
+Run `pnpm test:e2e` from the root to build the app and run the Playwright tests in `e2e/`.
 
 ### Authors
 
