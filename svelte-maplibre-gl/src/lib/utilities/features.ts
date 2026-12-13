@@ -30,6 +30,74 @@ function deepEqual(a: unknown, b: unknown): boolean {
 	return true;
 }
 
+type FeatureClass = { worldCoordinateHelpers?: unknown; prototype?: object };
+type WorldCoordinateHelperReader = (feature: object) => unknown;
+
+const helperReaders = new WeakMap<object, WorldCoordinateHelperReader | null>();
+
+/**
+ * Checks once per class that MapLibre's `GeoJSONFeature` works as expected: `geometry` is decoded lazily into
+ * `_geometry`, which the setter also assigns, and the world coordinate helper (MapLibre 6) can be read.
+ * Returns a reader for the helper, or `null` if the class does not look as expected.
+ */
+function helperReaderOf(featureClass: FeatureClass): WorldCoordinateHelperReader | null {
+	let reader = helperReaders.get(featureClass);
+	if (reader !== undefined) return reader;
+	reader = null;
+	const prototype = featureClass.prototype;
+	const accessor = prototype && Object.getOwnPropertyDescriptor(prototype, 'geometry');
+	const usesCache = (fn: unknown) =>
+		typeof fn === 'function' && Function.prototype.toString.call(fn).includes('_geometry');
+	if (accessor && usesCache(accessor.get) && usesCache(accessor.set)) {
+		const helpers = featureClass.worldCoordinateHelpers;
+		const projectPoint = (prototype as { projectPoint?: unknown }).projectPoint;
+		if (helpers instanceof WeakMap) reader = (feature) => helpers.get(feature);
+		// MapLibre 5 has no helpers: `projectPoint(p, x0, y0, size)` always uses Web Mercator.
+		else if (typeof projectPoint === 'function' && projectPoint.length === 4) reader = () => undefined;
+	}
+	helperReaders.set(featureClass, reader);
+	return reader;
+}
+
+/**
+ * Collects the MapLibre internals that a lazily decoded `geometry` is computed from:
+ * the encoded tile data, the feature's offset in it, the extent, the geometry type, the tile coordinates,
+ * and the world coordinate helper. Returns `undefined` if any of them cannot be read, or if `geometry` has
+ * already been read or assigned, because it may no longer match the encoded data.
+ *
+ * This is the only place that reads MapLibre internals.
+ */
+function geometrySource(feature: maplibregl.MapGeoJSONFeature): unknown[] | undefined {
+	const internal = feature as unknown as {
+		_vectorTileFeature?: { _pbf?: unknown; _geometry?: unknown; extent?: unknown; type?: unknown };
+		_geometry?: unknown;
+		_x?: unknown;
+		_y?: unknown;
+		_z?: unknown;
+	};
+	const tileFeature = internal._vectorTileFeature;
+	if (!tileFeature || typeof tileFeature._pbf !== 'object' || tileFeature._pbf === null) return undefined;
+	if (internal._geometry !== undefined) return undefined;
+	const numbers = [tileFeature._geometry, tileFeature.extent, tileFeature.type, internal._x, internal._y, internal._z];
+	if (!numbers.every((value) => typeof value === 'number')) return undefined;
+	const readHelper = helperReaderOf(feature.constructor as FeatureClass);
+	if (!readHelper) return undefined;
+	return [tileFeature._pbf, ...numbers, readHelper(feature)];
+}
+
+/**
+ * Whether two features have the same geometry.
+ * Decoding a geometry is expensive, so features whose geometry has not been decoded yet are compared by the
+ * encoded data instead. Different encoded data counts as a change even if it would decode to the same geometry;
+ * that only costs an extra update. Everything else is compared after decoding.
+ */
+function isSameGeometry(a: maplibregl.MapGeoJSONFeature, b: maplibregl.MapGeoJSONFeature): boolean {
+	const aSource = geometrySource(a);
+	const bSource = aSource && geometrySource(b);
+	if (aSource && bSource) return aSource.every((value, i) => value === bSource[i]);
+	return deepEqual(a.geometry, b.geometry);
+}
+
 /**
  * Whether two query results describe the same feature with the same layer, properties, state, and geometry.
  * The layer is compared in full because rendered features carry its evaluated `paint` and `layout`.
@@ -43,7 +111,7 @@ export function isSameFeature(a: maplibregl.MapGeoJSONFeature, b: maplibregl.Map
 			deepEqual(a.properties, b.properties) &&
 			deepEqual(a.state, b.state) &&
 			deepEqual(a.layer, b.layer) &&
-			deepEqual(a.geometry, b.geometry))
+			isSameGeometry(a, b))
 	);
 }
 

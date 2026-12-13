@@ -99,3 +99,125 @@ describe('query feature reuse', () => {
 		expect(isSameFeature(nested(), feature(1, [0, 0], { tags: { kind: 'stop', lines: ['A'] } }))).toBe(false);
 	});
 });
+
+/** Mimics MapLibre's lazily decoded `GeoJSONFeature`. */
+function encodedFeatureClass(version: 5 | 6) {
+	class FakeGeoJSONFeature {
+		static worldCoordinateHelpers = new WeakMap<object, unknown>();
+		static decodes = 0;
+		type = 'Feature';
+		id = 1;
+		source = 'tiles';
+		sourceLayer = 'layer';
+		layer = { id: 'fill' };
+		properties = {};
+		state = {};
+		_vectorTileFeature: { _pbf: object; _geometry: number; extent: number; type: number; coordinates: number[] };
+		_geometry?: unknown;
+		_x = 1;
+		_y = 2;
+		_z = 3;
+		constructor(pbf: object, offset: number, coordinates: number[], helper?: unknown) {
+			this._vectorTileFeature = { _pbf: pbf, _geometry: offset, extent: 4096, type: 1, coordinates };
+			if (helper) FakeGeoJSONFeature.worldCoordinateHelpers.set(this, helper);
+		}
+		projectPoint(p: unknown, x0: number, y0: number, size: number, helper?: unknown) {
+			return [p, x0, y0, size, helper];
+		}
+		get geometry() {
+			if (this._geometry) return this._geometry;
+			FakeGeoJSONFeature.decodes++;
+			this._geometry = { type: 'Point', coordinates: [...this._vectorTileFeature.coordinates] };
+			return this._geometry;
+		}
+		set geometry(g) {
+			this._geometry = g;
+		}
+	}
+	if (version === 5) {
+		Reflect.deleteProperty(FakeGeoJSONFeature, 'worldCoordinateHelpers');
+		FakeGeoJSONFeature.prototype.projectPoint = function (p: unknown, x0: number, y0: number, size: number) {
+			return [p, x0, y0, size];
+		};
+	}
+	const create = (...args: ConstructorParameters<typeof FakeGeoJSONFeature>) =>
+		new FakeGeoJSONFeature(...args) as unknown as MapGeoJSONFeature;
+	return { FakeGeoJSONFeature, create };
+}
+
+describe('encoded geometry', () => {
+	for (const version of [5, 6] as const) {
+		it(`compares undecoded geometry by the encoded data (MapLibre ${version})`, () => {
+			const { FakeGeoJSONFeature, create } = encodedFeatureClass(version);
+			const pbf = {};
+			expect(isSameFeature(create(pbf, 10, [0, 0]), create(pbf, 10, [0, 0]))).toBe(true);
+			// Different encoded data counts as a change, even if it decodes to the same geometry.
+			expect(isSameFeature(create(pbf, 10, [0, 0]), create({}, 10, [0, 0]))).toBe(false);
+			expect(isSameFeature(create(pbf, 10, [0, 0]), create(pbf, 20, [0, 0]))).toBe(false);
+			expect(FakeGeoJSONFeature.decodes).toBe(0);
+		});
+	}
+
+	it('treats different tile coordinates, extent, type, or world coordinate helper as a change', () => {
+		const { create } = encodedFeatureClass(6);
+		const pbf = {};
+		const base = create(pbf, 10, [0, 0]);
+		const changes: ((f: Record<string, never>) => void)[] = [
+			(f) => (f._z = 4 as never),
+			(f) => ((f._vectorTileFeature as { extent: number }).extent = 512),
+			(f) => ((f._vectorTileFeature as { type: number }).type = 3)
+		];
+		for (const change of changes) {
+			const other = create(pbf, 10, [0, 0]);
+			change(other as unknown as Record<string, never>);
+			expect(isSameFeature(base, other)).toBe(false);
+		}
+		const globe = {};
+		expect(isSameFeature(create(pbf, 10, [0, 0], globe), create(pbf, 10, [0, 0], globe))).toBe(true);
+		expect(isSameFeature(create(pbf, 10, [0, 0]), create(pbf, 10, [0, 0], globe))).toBe(false);
+	});
+
+	it('compares geometry that was assigned or modified after the query', () => {
+		const { create } = encodedFeatureClass(6);
+		const pbf = {};
+		const assigned = create(pbf, 10, [0, 0]);
+		assigned.geometry = { type: 'Point', coordinates: [5, 5] };
+		expect(isSameFeature(assigned, create(pbf, 10, [0, 0]))).toBe(false);
+
+		const modified = create(pbf, 10, [0, 0]);
+		(modified.geometry as { coordinates: number[] }).coordinates[0] = 5;
+		expect(isSameFeature(modified, create(pbf, 10, [0, 0]))).toBe(false);
+
+		const read = create(pbf, 10, [0, 0]);
+		void read.geometry;
+		expect(isSameFeature(read, create(pbf, 10, [0, 0]))).toBe(true);
+		expect(isSameFeature(read, create({}, 10, [0, 0]))).toBe(true);
+	});
+
+	it('decodes geometry when the internals cannot be read', () => {
+		const withoutHelpers = encodedFeatureClass(6);
+		Reflect.deleteProperty(withoutHelpers.FakeGeoJSONFeature, 'worldCoordinateHelpers');
+		const pbf = {};
+		expect(isSameFeature(withoutHelpers.create(pbf, 10, [0, 0]), withoutHelpers.create({}, 10, [0, 0]))).toBe(true);
+		expect(withoutHelpers.FakeGeoJSONFeature.decodes).toBe(2);
+
+		const withoutCache = encodedFeatureClass(6);
+		Object.defineProperty(withoutCache.FakeGeoJSONFeature.prototype, 'geometry', {
+			get(this: { _vectorTileFeature: { coordinates: number[] } }) {
+				withoutCache.FakeGeoJSONFeature.decodes++;
+				return { type: 'Point', coordinates: this._vectorTileFeature.coordinates };
+			}
+		});
+		expect(isSameFeature(withoutCache.create(pbf, 10, [0, 0]), withoutCache.create({}, 10, [0, 0]))).toBe(true);
+		expect(withoutCache.FakeGeoJSONFeature.decodes).toBe(2);
+
+		const withoutPbf = encodedFeatureClass(6);
+		const a = withoutPbf.create(pbf, 10, [0, 0]);
+		const b = withoutPbf.create(pbf, 10, [0, 0]);
+		for (const f of [a, b]) {
+			Reflect.deleteProperty((f as unknown as { _vectorTileFeature: object })._vectorTileFeature, '_pbf');
+		}
+		expect(isSameFeature(a, b)).toBe(true);
+		expect(withoutPbf.FakeGeoJSONFeature.decodes).toBe(2);
+	});
+});
