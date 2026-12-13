@@ -28,7 +28,11 @@
 	type TileDataLoadingEvent = maplibregl.MapEventType extends { tiledataloading: infer T }
 		? T
 		: maplibregl.MapSourceDataEvent;
-	type SupportedMapEventType = maplibregl.MapEventType & RollEventType & { tiledataloading: TileDataLoadingEvent };
+	type StyleLoadEvent = maplibregl.MapEventType extends { 'style.load': infer T }
+		? T
+		: maplibregl.MapLibreEvent<undefined>;
+	type SupportedMapEventType = maplibregl.MapEventType &
+		RollEventType & { tiledataloading: TileDataLoadingEvent; 'style.load': StyleLoadEvent };
 	type MapEventName = keyof SupportedMapEventType;
 	type MapEventHandlerName = `on${MapEventName}`;
 	type MapEventProps = {
@@ -76,6 +80,7 @@
 		'sourcedata',
 		'sourcedataabort',
 		'sourcedataloading',
+		'style.load',
 		'styledata',
 		'styledataloading',
 		'styleimagemissing',
@@ -124,6 +129,8 @@
 		 * Requires maplibre-gl 6.0.0 or later.
 		 */
 		missingStyleImageResolver?: MissingStyleImageResolver;
+		/** Transforms the base style before it is applied. Initial styles require MapLibre GL JS 6.16+. */
+		transformStyle?: maplibregl.TransformStyleFunction;
 
 		// Accessors
 		// https://maplibre.org/maplibre-gl-js/docs/API/classes/Map/#accessors
@@ -184,6 +191,7 @@
 		roll = $bindable(undefined),
 		style = { version: 8, sources: {}, layers: [] },
 		transformRequest,
+		transformStyle,
 		zoom = $bindable(undefined),
 		zoomSnap,
 		anisotropicFilterPitch,
@@ -255,6 +263,7 @@
 					roll,
 					style,
 					transformRequest,
+					transformStyle,
 					zoom,
 					zoomSnap,
 					anisotropicFilterPitch,
@@ -574,10 +583,8 @@
 	$effect(() => {
 		style;
 		if (!firstRun) {
-			mapCtx.setStyle(
-				style,
-				untrack(() => $state.snapshot(globalState))
-			);
+			const { state, transform } = untrack(() => ({ state: $state.snapshot(globalState), transform: transformStyle }));
+			mapCtx.setStyle(style, state, transform);
 		}
 	});
 	$effect(() => {
@@ -626,8 +633,10 @@
 		}
 	});
 	$effect(() => {
-		if (dragRotate !== undefined && !firstRun) {
-			dragRotate ? map?.dragRotate.enable() : map?.dragRotate.disable();
+		if (map && dragRotate !== undefined && !firstRun) {
+			// Older MapLibre versions accept no arguments and ignore the option.
+			const handler: { enable(options: typeof dragRotate): void; disable(): void } = map.dragRotate;
+			dragRotate ? handler.enable(dragRotate) : handler.disable();
 		}
 	});
 	$effect(() => {
