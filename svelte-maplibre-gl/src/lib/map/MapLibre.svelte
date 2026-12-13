@@ -217,6 +217,7 @@
 
 	const mapCtx = prepareMapContext();
 	let initialGlobalStateKeys: string[] = [];
+	let prevGlobalState: Map<string, unknown> | undefined;
 
 	$effect(() => {
 		if (map || !container) {
@@ -274,6 +275,11 @@
 
 		map = new maplibregl.Map(options);
 		mapCtx.map = map ?? null;
+		const currentMap = map;
+		currentMap.on('style.load', () => {
+			// A style diff fires this event inside setStyle; keep globalState out of the style effect's dependencies.
+			untrack(() => syncGlobalState(currentMap, Object.entries($state.snapshot(globalState)), true));
+		});
 
 		if (touchRotate === false) {
 			map.touchZoomRotate.disableRotation();
@@ -321,34 +327,34 @@
 		});
 	});
 
-	let prevGlobalState = new Map<string, unknown>();
+	function syncGlobalState(map: maplibregl.Map, entries: [string, unknown][], styleChanged = false) {
+		const nextState = new Map(entries);
+		const appliedState = styleChanged ? new Map(Object.entries(map.getGlobalState())) : prevGlobalState;
+		// A new style can restore values from the map's constructor options.
+		const previousKeys =
+			styleChanged || !prevGlobalState
+				? new Set([...initialGlobalStateKeys, ...(prevGlobalState?.keys() ?? [])])
+				: prevGlobalState.keys();
+		for (const key of previousKeys) {
+			if (!nextState.has(key)) map.setGlobalStateProperty(key, null);
+		}
+		for (const [key, value] of nextState) {
+			if (!appliedState?.has(key) || appliedState.get(key) !== value) {
+				map.setGlobalStateProperty(key, value);
+			}
+		}
+		prevGlobalState = nextState;
+	}
+
 	$effect(() => {
 		if (!mapCtx.map) {
 			return;
 		}
 
-		const nextEntries = Object.entries($state.snapshot(globalState) as Record<string, unknown>);
-		const nextKeys = new Set(nextEntries.map(([key]) => key));
+		const entries = Object.entries($state.snapshot(globalState));
 		const abortController = new AbortController();
 
-		mapCtx.waitForStyleLoaded(
-			(map) => {
-				// Include constructor keys even if an earlier deferred synchronization was aborted.
-				for (const key of new Set([...initialGlobalStateKeys, ...prevGlobalState.keys()])) {
-					if (!nextKeys.has(key)) {
-						map.setGlobalStateProperty(key, null);
-					}
-				}
-				for (const [key, value] of nextEntries) {
-					if (!prevGlobalState.has(key) || prevGlobalState.get(key) !== value) {
-						map.setGlobalStateProperty(key, value);
-					}
-				}
-				prevGlobalState = new Map(nextEntries);
-				initialGlobalStateKeys = [];
-			},
-			{ signal: abortController.signal }
-		);
+		mapCtx.waitForStyleLoaded((map) => syncGlobalState(map, entries), { signal: abortController.signal });
 
 		return () => abortController.abort();
 	});
@@ -557,7 +563,10 @@
 	$effect(() => {
 		style;
 		if (!firstRun) {
-			mapCtx.setStyle(style);
+			mapCtx.setStyle(
+				style,
+				untrack(() => $state.snapshot(globalState))
+			);
 		}
 	});
 	$effect(() => {

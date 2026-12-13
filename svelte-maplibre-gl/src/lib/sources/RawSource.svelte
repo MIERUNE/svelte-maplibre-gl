@@ -25,13 +25,21 @@
 	let spec = $derived(rawSpec as Specs);
 
 	const mapCtx = getMapContext();
-	if (!mapCtx.map) throw new Error('Map instance is not initialized.');
+	const map = mapCtx.map;
+	if (!map) throw new Error('Map instance is not initialized.');
 
 	let firstRun = true;
 
 	const id = untrack(() => _id) ?? generateSourceID();
 	const sourceCtx = prepareSourceContext();
 	sourceCtx.id = id;
+
+	// A style rebuild can replace the source while keeping its ID.
+	const refreshSource = () => {
+		if (!firstRun) source = map.getSource(id);
+	};
+	map.on('style.load', refreshSource);
+
 	// Defer addSource to a microtask so markup order (top-down script body
 	// execution) is preserved and OLD destroys from a {#key} re-render run
 	// first.
@@ -142,6 +150,7 @@
 	});
 
 	onDestroy(() => {
+		map.off('style.load', refreshSource);
 		// Suppress the queued microtask if it hasn't fired yet (rapid mount/unmount).
 		firstRun = false;
 		mapCtx.removeSource(id);
