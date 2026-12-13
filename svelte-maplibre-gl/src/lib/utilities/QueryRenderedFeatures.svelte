@@ -2,7 +2,6 @@
 	import { onDestroy, type Snippet } from 'svelte';
 	import type * as maplibregl from 'maplibre-gl';
 	import { getLayerContext, getMapContext } from '../contexts.svelte.js';
-	import { compareFeatureIds, isSameFeatureList, reuseFeatures } from './features.js';
 
 	interface Props extends maplibregl.QueryRenderedFeaturesOptions {
 		map?: maplibregl.Map;
@@ -14,10 +13,6 @@
 	let { map: givenMap, geometry, features = $bindable([]), children, layers, ...options }: Props = $props();
 
 	features = [];
-	// The last result passed to `features`; reused while queries keep returning the same features.
-	let published: readonly maplibregl.MapGeoJSONFeature[] = [];
-	// The last raw query result, to skip sorting while the map moves.
-	let lastQueried: maplibregl.MapGeoJSONFeature[] = [];
 	let trigger = $state(0);
 	let map = $derived(givenMap || getMapContext().map);
 
@@ -35,8 +30,7 @@
 	$effect(() => {
 		trigger;
 		if (!map) {
-			lastQueried = [];
-			publish([]);
+			features = [];
 			return;
 		}
 
@@ -53,23 +47,14 @@
 				feature.id = feature.id ?? feature.properties?.id ?? `svmlgl-feature-${index}`;
 				return feature;
 			});
-		if (isSameFeatureList(lastQueried, queriedFeatures)) return;
-		// Sorting and reuse below modify the array in place.
-		lastQueried = queriedFeatures.slice();
 
 		// sort
-		queriedFeatures.sort(compareFeatureIds);
+		queriedFeatures.sort((a: maplibregl.MapGeoJSONFeature, b: maplibregl.MapGeoJSONFeature) => {
+			return String(a.id).localeCompare(String(b.id));
+		});
 
-		publish(queriedFeatures);
+		features = queriedFeatures;
 	});
-
-	// Skips the update when nothing changed, so the map can move without re-rendering every child.
-	function publish(next: maplibregl.MapGeoJSONFeature[]) {
-		const result = reuseFeatures(published, next, (feature) => feature.id);
-		if (result === published) return;
-		published = result;
-		features = result as maplibregl.MapGeoJSONFeature[];
-	}
 
 	onDestroy(() => {
 		features = [];
