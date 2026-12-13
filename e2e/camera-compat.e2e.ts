@@ -5,7 +5,11 @@ import type { Map as MapLibreMap, ImageSource, PaddingOptions } from 'maplibre-g
 const require = createRequire(import.meta.url);
 const { version }: { version: string } = require('maplibre-gl/package.json');
 
-type TestWindow = Window & { __map: MapLibreMap; __setPadding: (value: PaddingOptions) => Promise<void> };
+type TestWindow = Window & {
+	__map: MapLibreMap;
+	__setPadding: (value: PaddingOptions) => Promise<void>;
+	__getPadding: () => PaddingOptions | undefined;
+};
 
 test('camera bindings work with supported MapLibre versions', async ({ page }) => {
 	const errors: string[] = [];
@@ -43,6 +47,21 @@ test('partial padding only moves the camera when a specified edge changes', asyn
 		reactiveMoves: 1,
 		padding: { top: 0, right: 40, bottom: 0, left: 48 }
 	});
+});
+
+test('a partial padding binding keeps its shape when the map moves', async ({ page }) => {
+	await page.goto('/test/camera-compat/');
+	await page.waitForFunction(() => (window as unknown as TestWindow).__map?.getSource('empty-image'));
+
+	const padding = await page.evaluate(async () => {
+		const { __map: map, __setPadding: setPadding, __getPadding: getPadding } = window as unknown as TestWindow;
+		await setPadding({ left: 24 });
+		map.jumpTo({ zoom: 3 });
+		await new Promise((resolve) => requestAnimationFrame(resolve));
+		return getPadding();
+	});
+
+	expect(padding).toEqual({ left: 24 });
 });
 
 test('an initially empty image source can receive a URL', async ({ page }) => {

@@ -12,8 +12,13 @@
 		untrack(() => (page.url.searchParams.has('empty-image') ? undefined : '/favicon.png'))
 	);
 	$effect(() => {
-		const w = window as unknown as { __map?: Map; __setPadding: (value: PaddingOptions) => Promise<void> };
+		const w = window as unknown as {
+			__map?: Map;
+			__setPadding: (value: PaddingOptions) => Promise<void>;
+			__getPadding: () => PaddingOptions | undefined;
+		};
 		w.__map = map;
+		w.__getPadding = () => $state.snapshot(padding);
 		w.__setPadding = async (value) => {
 			padding = value;
 			await tick();
