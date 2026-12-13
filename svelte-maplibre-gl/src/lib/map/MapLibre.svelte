@@ -10,6 +10,8 @@
 		getUpdateTransform,
 		cameraSnapshot,
 		resetEventListener,
+		setMissingStyleImageResolver,
+		type MissingStyleImageResolver,
 		setTransformCameraUpdate,
 		wouldChangePadding
 	} from '../utils.js';
@@ -117,6 +119,11 @@
 		autoloadGlobalCss?: boolean;
 		/** Whether a two-finger gesture can rotate the map when `touchZoomRotate` is enabled. */
 		touchRotate?: boolean;
+		/**
+		 * Resolves icons and patterns that the style needs but the map does not have, typically by calling `map.addImage`.
+		 * Requires maplibre-gl 6.0.0 or later.
+		 */
+		missingStyleImageResolver?: MissingStyleImageResolver;
 
 		// Accessors
 		// https://maplibre.org/maplibre-gl-js/docs/API/classes/Map/#accessors
@@ -195,6 +202,7 @@
 		touchZoomRotate,
 		touchRotate,
 		transformCameraUpdate,
+		missingStyleImageResolver,
 
 		// Global state
 		globalState = {},
@@ -283,6 +291,10 @@
 
 		if (touchRotate === false) {
 			map.touchZoomRotate.disableRotation();
+		}
+		// Set before the first style finishes loading so its images go through the resolver too.
+		if (missingStyleImageResolver) {
+			setMissingStyleImageResolver(map, missingStyleImageResolver);
 		}
 
 		if (padding !== undefined) {
@@ -642,6 +654,12 @@
 	$effect(() => {
 		if (touchRotate !== undefined && !firstRun) {
 			touchRotate ? map?.touchZoomRotate.enableRotation() : map?.touchZoomRotate.disableRotation();
+		}
+	});
+	$effect(() => {
+		missingStyleImageResolver;
+		if (map && !firstRun) {
+			setMissingStyleImageResolver(map, missingStyleImageResolver ?? null);
 		}
 	});
 	$effect(() => {

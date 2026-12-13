@@ -161,6 +161,20 @@ export function setTransformCameraUpdate(map: maplibregl.Map, value: maplibregl.
 	}
 }
 
+/** `Map#setMissingStyleImageResolver` callback. It does not exist before MapLibre GL JS 6.0. */
+export type MissingStyleImageResolver = maplibregl.Map extends {
+	setMissingStyleImageResolver(resolver: infer R): unknown;
+}
+	? Exclude<R, null>
+	: never;
+
+export function setMissingStyleImageResolver(map: maplibregl.Map, resolver: MissingStyleImageResolver | null) {
+	const m = map as maplibregl.Map & {
+		setMissingStyleImageResolver?: (resolver: MissingStyleImageResolver | null) => unknown;
+	};
+	m.setMissingStyleImageResolver?.(resolver);
+}
+
 export function formatLngLat(target: maplibregl.LngLatLike, lnglat: maplibregl.LngLat): maplibregl.LngLatLike {
 	if (Array.isArray(target)) {
 		return [lnglat.lng, lnglat.lat];
