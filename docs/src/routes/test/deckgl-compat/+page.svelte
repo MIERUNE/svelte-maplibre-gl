@@ -3,7 +3,6 @@
 	import { ScatterplotLayer } from '@deck.gl/layers';
 	import { DeckGLOverlay } from '@svelte-maplibre-gl/deckgl';
 	import type { Map, StyleSpecification } from 'maplibre-gl';
-	import { tick } from 'svelte';
 	import { MapLibre } from 'svelte-maplibre-gl';
 
 	const style = {
@@ -30,19 +29,10 @@
 	];
 
 	let map = $state<Map>();
-	let frames = $state(0);
-	let height = $state(250);
 	let renderedHeight = $state(0);
 
-	async function resizeMap() {
-		height = 350;
-		await tick();
-		map?.resize().triggerRepaint();
-	}
-
 	function recordFrame() {
-		frames += 1;
-		renderedHeight = map?.getCanvas().clientHeight ?? 0;
+		renderedHeight = map?.getCanvas().height ?? 0;
 	}
 
 	$effect(() => {
@@ -50,10 +40,7 @@
 	});
 </script>
 
-<button type="button" onclick={resizeMap}>Resize map</button>
-<output data-testid="deck-frames" data-height={renderedHeight}>{frames}</output>
-<div style:height={`${height}px`} class="w-[400px]">
-	<MapLibre bind:map {style} class="h-full w-full" center={[0, 0]} zoom={3} pitch={45}>
-		<DeckGLOverlay interleaved {layers} onAfterRender={recordFrame} />
-	</MapLibre>
-</div>
+<output data-testid="deck-rendered-height" class="sr-only">{renderedHeight}</output>
+<MapLibre bind:map {style} class="h-screen w-[400px]" center={[0, 0]} zoom={3} pitch={45}>
+	<DeckGLOverlay interleaved {layers} onAfterRender={recordFrame} />
+</MapLibre>
