@@ -31,8 +31,8 @@ catalogs:
       specifier: ^0.1.0
       version: 0.1.0
     maplibre-gl:
-      specifier: 6.21.0
-      version: 6.21.0
+      specifier: 6.23.1
+      version: 6.23.1
     pmtiles:
       specifier: ^4.4.1
       version: 4.4.1
@@ -97,7 +97,7 @@ importers:
         version: 17.6.0
       maplibre-gl:
         specifier: 'catalog:'
-        version: 6.21.0
+        version: 6.23.1
       pkg-pr-new:
         specifier: ^0.0.71
         version: 0.0.71
@@ -203,7 +203,7 @@ importers:
         version: 0.1.0
       maplibre-gl:
         specifier: 'catalog:'
-        version: 6.21.0
+        version: 6.23.1
       mdsvex:
         specifier: ^0.12.7
         version: 0.12.7(svelte@5.60.2(@typescript-eslint/types@8.75.0))
@@ -248,7 +248,7 @@ importers:
         version: 1.30.0
       terra-draw-maplibre-gl-adapter:
         specifier: 1.3.0
-        version: 1.3.0(maplibre-gl@6.21.0)(terra-draw@1.30.0)
+        version: 1.3.0(maplibre-gl@6.23.1)(terra-draw@1.30.0)
       three:
         specifier: ^0.184.0
         version: 0.184.0
@@ -275,7 +275,7 @@ importers:
         version: 0.1.0
       maplibre-gl:
         specifier: 'catalog:'
-        version: 6.21.0
+        version: 6.23.1
       publint:
         specifier: 'catalog:'
         version: 0.3.20
@@ -314,7 +314,7 @@ importers:
         version: 7.1.2(svelte@5.60.2(@typescript-eslint/types@8.75.0))(vite@8.4.1(@types/node@25.6.2)(esbuild@0.28.2)(jiti@2.7.0))
       maplibre-gl:
         specifier: 'catalog:'
-        version: 6.21.0
+        version: 6.23.1
       publint:
         specifier: 'catalog:'
         version: 0.3.20
@@ -344,7 +344,7 @@ importers:
         version: 7.1.2(svelte@5.60.2(@typescript-eslint/types@8.75.0))(vite@8.4.1(@types/node@25.6.2)(esbuild@0.28.2)(jiti@2.7.0))
       maplibre-gl:
         specifier: 'catalog:'
-        version: 6.21.0
+        version: 6.23.1
       pmtiles:
         specifier: 'catalog:'
         version: 4.4.1
@@ -377,7 +377,7 @@ importers:
         version: 7.1.2(svelte@5.60.2(@typescript-eslint/types@8.75.0))(vite@8.4.1(@types/node@25.6.2)(esbuild@0.28.2)(jiti@2.7.0))
       maplibre-gl:
         specifier: 'catalog:'
-        version: 6.21.0
+        version: 6.23.1
       publint:
         specifier: 'catalog:'
         version: 0.3.20
@@ -395,7 +395,7 @@ importers:
         version: 1.30.0
       terra-draw-maplibre-gl-adapter:
         specifier: 1.3.0
-        version: 1.3.0(maplibre-gl@6.21.0)(terra-draw@1.30.0)
+        version: 1.3.0(maplibre-gl@6.23.1)(terra-draw@1.30.0)
       typescript:
         specifier: 'catalog:'
         version: 6.0.3
@@ -419,7 +419,7 @@ importers:
         version: 7946.0.16
       maplibre-gl:
         specifier: 'catalog:'
-        version: 6.21.0
+        version: 6.23.1
       publint:
         specifier: 'catalog:'
         version: 0.3.20
@@ -1128,15 +1128,15 @@ packages:
   '@maplibre/geojson-vt@7.0.1':
     resolution: {integrity: sha512-xq3+TiG4hZtx9lHjq/oZginEBtJLJTJqRVmEIhPDSznlkl231z/p4foorEqASpD233EHO9+GVnnu6GNA4Pl+YQ==}
 
-  '@maplibre/maplibre-gl-style-spec@27.1.0':
-    resolution: {integrity: sha512-8EkIhwOdhjhX6HdugboL0JEGQejqln7Xuve7X2sFFU35IUaCgucHRuuO0+0yWSzYEmEa/z4knkpwOYZdrF/wFA==}
+  '@maplibre/maplibre-gl-style-spec@27.7.0':
+    resolution: {integrity: sha512-RzPpbOPGxU1pycKYMDxnw+zY1SwqMi7Se2eJ07zxjE/xBg4xPktxdva3NdFBBqQVWE/RiMq2e2R/Avi8MbpDWg==}
     hasBin: true
 
-  '@maplibre/mlt@1.4.0':
-    resolution: {integrity: sha512-kDjapA8mGAkSAAZr+ZF875w38PdJg7xS79oEADD7S/QdXELmd4hNHgZR/o5WRkWLBgWjKHJdHj/yRyYmU9Inbg==}
+  '@maplibre/mlt@1.6.1':
+    resolution: {integrity: sha512-694WeDCy2pqlrbgY6wjNLz+IUzkgOUi/2xfDhoXWXTMciiSPBS+Q7g/KNZpNwg1pJlJe12dMQ9IWMHiPugRb8g==}
 
-  '@maplibre/vt-pbf@4.3.3':
-    resolution: {integrity: sha512-dEe5XUd64RQbxNxy2OzIkJnwNDWjVmSXjCd0A7zLirm7QJ/WWbmtDFIkfsiM4yt1cplqzG6oSivRYeWx1SM1yg==}
+  '@maplibre/vt-pbf@4.3.5':
+    resolution: {integrity: sha512-2loiHy9DHRxNihvx59J1S8xl2xf75DztBQjkrWeBiO7sv7yP0i8CrPH9zN/x594APWnQMxWe7dnmJaG8MeeXvA==}
 
   '@math.gl/core@4.1.0':
     resolution: {integrity: sha512-FrdHBCVG3QdrworwrUSzXIaK+/9OCRLscxI2OUy6sLOHyHgBMyfnEGs99/m3KNvs+95BsnQLWklVfpKfQzfwKA==}
@@ -1941,8 +1941,8 @@ packages:
   earcut@2.2.4:
     resolution: {integrity: sha512-/pjZsA1b4RPHbeWZQn66SWS8nZZWLQQ23oE3Eam7aroEFGEvwKAsJfZ9ytiEMycfzXWpca4FA9QIOehf7PocBQ==}
 
-  earcut@3.2.4:
-    resolution: {integrity: sha512-FHc6yNpnTORB0tM5kmZ03iD2mDuNakDE2lvf4Hw1XkfxtEHIGVi01B/GqUSwx+NcC1WGjidAfpTXzeALtPtfpg==}
+  earcut@3.3.0:
+    resolution: {integrity: sha512-hgZvDTH+v/vKMPC83r0x7UiIl/FJeX0+OG16INfInE9Ch7oytO5wrYq3oVwPLZ2+4Cwnjo3DbAdFVYWW3VKBaQ==}
 
   enhanced-resolve@5.21.2:
     resolution: {integrity: sha512-xe9vQb5kReirPUxgQrXA3ihgbCqssmTiM7cOZ+Gzu+VeGWgpV98lLZvp0dl4yriyAePcewxGUs9UpKD8PET9KQ==}
@@ -2530,8 +2530,8 @@ packages:
   maplibre-contour@0.1.0:
     resolution: {integrity: sha512-H8muT7JWYE4oLbFv7L2RSbIM1NOu5JxjA9P/TQqhODDnRChE8ENoDkQIWOKgfcKNU77ypLk2ggGoh4/pt4UPLA==}
 
-  maplibre-gl@6.21.0:
-    resolution: {integrity: sha512-mjMFzw99R1kvuWo3xj6XKcFFbVpwTPhO7g2TeyJyT5DdM1E6zKIC/uWG17WpXO6dnRFZ/3un9k44+KtDNjD2Hw==}
+  maplibre-gl@6.23.1:
+    resolution: {integrity: sha512-9vAWeyIugeEHxp64//YDmnQmM7jEBzpxrw6iZVqwYrDo8BSz1/9H5Dy3OzlaizwDVaZEXP5pf3BvNHZOlkMm9Q==}
     engines: {node: '>=16.14.0', npm: '>=8.1.0'}
 
   math-intrinsics@1.1.0:
@@ -4191,7 +4191,7 @@ snapshots:
     dependencies:
       kdbush: 4.1.0
 
-  '@maplibre/maplibre-gl-style-spec@27.1.0':
+  '@maplibre/maplibre-gl-style-spec@27.7.0':
     dependencies:
       '@mapbox/jsonlint-lines-primitives': 2.0.3
       '@mapbox/unitbezier': 1.0.0
@@ -4200,11 +4200,11 @@ snapshots:
       quickselect: 3.0.0
       tinyqueue: 3.0.0
 
-  '@maplibre/mlt@1.4.0':
+  '@maplibre/mlt@1.6.1':
     dependencies:
       '@mapbox/point-geometry': 1.1.0
 
-  '@maplibre/vt-pbf@4.3.3':
+  '@maplibre/vt-pbf@4.3.5':
     dependencies:
       '@mapbox/point-geometry': 1.1.0
       '@types/geojson': 7946.0.16
@@ -4969,7 +4969,7 @@ snapshots:
 
   earcut@2.2.4: {}
 
-  earcut@3.2.4: {}
+  earcut@3.3.0: {}
 
   enhanced-resolve@5.21.2:
     dependencies:
@@ -5537,25 +5537,24 @@ snapshots:
 
   maplibre-contour@0.1.0: {}
 
-  maplibre-gl@6.21.0:
+  maplibre-gl@6.23.1:
     dependencies:
       '@mapbox/point-geometry': 1.1.0
       '@mapbox/tiny-sdf': 2.3.0
       '@mapbox/unitbezier': 1.0.0
       '@mapbox/vector-tile': 3.0.0
       '@maplibre/geojson-vt': 7.0.1
-      '@maplibre/maplibre-gl-style-spec': 27.1.0
-      '@maplibre/mlt': 1.4.0
-      '@maplibre/vt-pbf': 4.3.3
+      '@maplibre/maplibre-gl-style-spec': 27.7.0
+      '@maplibre/mlt': 1.6.1
+      '@maplibre/vt-pbf': 4.3.5
       '@types/geojson': 7946.0.16
       bidi-js: 1.1.0
-      earcut: 3.2.4
+      earcut: 3.3.0
       gl-matrix: 3.4.4
       kdbush: 4.1.0
       murmurhash-js: 1.0.0
       pbf: 5.2.1
       potpack: 2.1.0
-      quickselect: 3.0.0
       tinyqueue: 3.0.0
       zustand: 5.1.0
     transitivePeerDependencies:
@@ -6125,9 +6124,9 @@ snapshots:
 
   term-size@2.2.1: {}
 
-  terra-draw-maplibre-gl-adapter@1.3.0(maplibre-gl@6.21.0)(terra-draw@1.30.0):
+  terra-draw-maplibre-gl-adapter@1.3.0(maplibre-gl@6.23.1)(terra-draw@1.30.0):
     dependencies:
-      maplibre-gl: 6.21.0
+      maplibre-gl: 6.23.1
       terra-draw: 1.30.0
 
   terra-draw@1.30.0: {}
