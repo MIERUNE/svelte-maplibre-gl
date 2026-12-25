@@ -4,7 +4,10 @@ import type { Map } from 'maplibre-gl';
 
 type TestWindow = Window & { __map: Map };
 
+test.use({ deviceScaleFactor: 1 });
+
 test('interleaved deck.gl renders on terrain before and after resizing the map', async ({ page }) => {
+	await page.setViewportSize({ width: 640, height: 250 });
 	const errors: string[] = [];
 	page.on('pageerror', (error) => errors.push(error.message));
 
@@ -28,10 +31,15 @@ test('interleaved deck.gl renders on terrain before and after resizing the map',
 		})
 		.toBeCloseTo(100);
 
-	const frames = page.getByTestId('deck-frames');
-	await expect(frames).toHaveAttribute('data-height', '250');
-	await page.getByRole('button', { name: 'Resize map' }).click();
+	const renderedHeight = page.getByTestId('deck-rendered-height');
+	await expect(renderedHeight, 'deck.gl renders at the initial height').toHaveText('250');
+	await page.setViewportSize({ width: 640, height: 350 });
 
-	await expect(frames).toHaveAttribute('data-height', '350');
+	await expect
+		.poll(() => page.evaluate(() => (window as unknown as TestWindow).__map.getCanvas().height), {
+			message: 'MapLibre resizes its canvas to match the new viewport height'
+		})
+		.toBe(350);
+	await expect(renderedHeight, 'deck.gl renders after the map resizes').toHaveText('350');
 	expect(errors).toEqual([]);
 });
