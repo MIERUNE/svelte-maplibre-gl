@@ -309,6 +309,25 @@
 		if (padding !== undefined) {
 			map.setPadding(padding);
 		}
+		// Accessor props are not part of MapOptions, so apply their initial values here.
+		if (showTileBoundaries !== undefined) {
+			map.showTileBoundaries = showTileBoundaries;
+		}
+		if (showPadding !== undefined) {
+			map.showPadding = showPadding;
+		}
+		if (showCollisionBoxes !== undefined) {
+			map.showCollisionBoxes = showCollisionBoxes;
+		}
+		if (showOverdrawInspector !== undefined) {
+			map.showOverdrawInspector = showOverdrawInspector;
+		}
+		if (repaint !== undefined) {
+			map.repaint = repaint;
+		}
+		if (vertices !== undefined) {
+			map.vertices = vertices;
+		}
 		if (cursor) {
 			map.getCanvas().style.cursor = cursor;
 		}
