@@ -116,6 +116,8 @@
 		inlineStyle?: string;
 		/** The padding in pixels around the viewport */
 		padding?: maplibregl.PaddingOptions;
+		/** Offset of the zoom snap grid in zoom levels (MapLibre GL JS 6.23+). */
+		zoomSnapOffset?: number;
 		/** Vertical field of view in degrees */
 		fov?: number;
 		/** Cursor style for the map canvas */
@@ -194,6 +196,7 @@
 		transformStyle,
 		zoom = $bindable(undefined),
 		zoomSnap,
+		zoomSnapOffset,
 		anisotropicFilterPitch,
 		transformConstrain,
 
@@ -266,6 +269,7 @@
 					transformStyle,
 					zoom,
 					zoomSnap,
+					zoomSnapOffset,
 					anisotropicFilterPitch,
 					transformConstrain,
 					// Map Options (Map properties)
@@ -549,6 +553,12 @@
 		zoomSnap;
 		if (map && zoomSnap !== undefined && !firstRun && map.getZoomSnap() !== zoomSnap) {
 			map.setZoomSnap(zoomSnap);
+		}
+	});
+	$effect(() => {
+		const offset = zoomSnapOffset ?? 0;
+		if (map && !firstRun && 'setZoomSnapOffset' in map && typeof map.setZoomSnapOffset === 'function') {
+			map.setZoomSnapOffset(offset);
 		}
 	});
 	$effect(() => {

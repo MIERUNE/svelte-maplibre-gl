@@ -73,3 +73,39 @@ test('toggling touch zoom respects manually disabled rotation', async ({ page })
 	await expect.poll(enabled).toBe(true);
 	expect(await calls.jsonValue()).toEqual({ count: 0 });
 });
+
+test('zoomSnapOffset can be changed and reset', async ({ page }) => {
+	test.skip(major < 6 || (major === 6 && minor < 23), 'Zoom snap offsets require MapLibre GL JS 6.23+');
+	await page.goto('/test/map-options/');
+	const offset = () => page.evaluate(() => (window as unknown as TestWindow).__map?.getZoomSnapOffset());
+	await expect.poll(offset).toBe(0.25);
+	await page.getByText('Change offset').click();
+	await expect.poll(offset).toBe(0.5);
+	await page.getByText('Clear offset').click();
+	await expect.poll(offset).toBe(0);
+});
+
+test('glyphs and font faces follow props and restore the current base style', async ({ page }) => {
+	await page.goto('/test/map-options/');
+	await expect(page.getByTestId('style-loads')).toHaveText('1');
+	const fonts = () =>
+		page.evaluate(() => {
+			const map = (window as unknown as TestWindow).__map!;
+			return [map.getGlyphs(), map.getFontFaces?.() ?? null];
+		});
+	const supported = await page.evaluate(
+		() => typeof (window as unknown as TestWindow).__map!.setFontFaces === 'function'
+	);
+	const expected = (name: string) => [
+		`https://example.com/${name}/{fontstack}/{range}.pbf`,
+		supported ? { Demo: `https://example.com/${name}.woff2` } : null
+	];
+	await expect.poll(fonts).toEqual(expected('one'));
+	await page.getByText('Change fonts').click();
+	await expect.poll(fonts).toEqual(expected('two'));
+	await page.getByText('Switch style').click();
+	await expect(page.getByTestId('style-loads')).toHaveText('2');
+	await expect.poll(fonts).toEqual(expected('two'));
+	await page.getByText('Remove fonts').click();
+	await expect.poll(fonts).toEqual(['https://example.com/second/{fontstack}/{range}.pbf', null]);
+});

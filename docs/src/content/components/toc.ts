@@ -5,6 +5,8 @@ export const toc: Toc = [
 		title: 'Map',
 		items: {
 			'/docs/components/MapLibre': 'MapLibre',
+			'/docs/components/Glyphs': 'Glyphs',
+			'/docs/components/FontFaces': 'FontFaces',
 			'/docs/components/Image': 'Image',
 			'/docs/components/Light': 'Light',
 			'/docs/components/Projection': 'Projection',

@@ -18,4 +18,8 @@ you can also pass `dragRotate={{ around: 'pointer' }}` to rotate around the poin
 the drag starts. For linear rotation around the map center, use
 `dragRotate={{ around: 'center', movement: 'linear' }}`.
 
+With MapLibre GL JS 6.23+, `zoomSnap={1}` and `zoomSnapOffset={0.5}` snap zoom levels to
+0.5, 1.5, 2.5 and so on. You can change the offset while the map is mounted.
+Setting it back to `undefined` restores the default offset of 0.
+
 <CodeBlock content={demoRaw} {shiki} />
