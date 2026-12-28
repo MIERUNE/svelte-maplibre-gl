@@ -2,7 +2,7 @@
 	import { onDestroy, type Snippet } from 'svelte';
 	import type * as maplibregl from 'maplibre-gl';
 	import { getMapContext, getSourceContext } from '../contexts.svelte.js';
-	import { compareFeatureIds, isSameFeatureList, reuseFeatures } from './features.js';
+	import { featureKey, isSameFeatureList, prepareSourceFeatures, reuseFeatures } from './features.js';
 
 	interface Props extends maplibregl.QuerySourceFeatureOptions {
 		map?: maplibregl.Map;
@@ -41,32 +41,15 @@
 			return;
 		}
 
-		let queriedFeature = map.querySourceFeatures(
+		const queried = map.querySourceFeatures(
 			source,
 			$state.snapshot(options) as maplibregl.QuerySourceFeatureOptions
 		) as maplibregl.MapGeoJSONFeature[];
-		if (isSameFeatureList(lastQueried, queriedFeature)) return;
-		lastQueried = queriedFeature;
+		if (isSameFeatureList(lastQueried, queried)) return;
+		lastQueried = queried;
 
-		// deduplicate
-		// eslint-disable-next-line svelte/prefer-svelte-reactivity
-		const ids = new Set<number | string>();
-		queriedFeature = queriedFeature.filter((feature) => {
-			if (feature.id === undefined) return true;
-			if (ids.has(feature.id)) return false;
-			ids.add(feature.id);
-			return true;
-		});
-
-		// sort
-		queriedFeature.sort(compareFeatureIds);
-
-		publish(queriedFeature);
+		publish(prepareSourceFeatures(queried));
 	});
-
-	function featureKey(feature: maplibregl.MapGeoJSONFeature, index: number) {
-		return feature.id === undefined ? `index:${index}` : `id:${typeof feature.id}:${feature.id}`;
-	}
 
 	// Skips the update when nothing changed, so the map can move without re-rendering every child.
 	function publish(next: maplibregl.MapGeoJSONFeature[]) {
