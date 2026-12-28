@@ -24,6 +24,13 @@ function feature(
 const byId = (f: MapGeoJSONFeature) => f.id;
 
 describe('query feature reuse', () => {
+	it('reuses tile fragments with the same ID by occurrence', () => {
+		const previous = [feature(1, [1, 2]), feature(1, [3, 4]), feature(2)];
+		const result = reuseFeatures(previous, [feature(1, [1, 2]), feature(1, [3, 4]), feature(3)], byId);
+		expect(result[0]).toBe(previous[0]);
+		expect(result[1]).toBe(previous[1]);
+	});
+
 	it('orders IDs like localeCompare', () => {
 		const ids = [10, 'b', 2, 'a', 1, 'B'];
 		const expected = [...ids].sort((a, b) => String(a).localeCompare(String(b)));

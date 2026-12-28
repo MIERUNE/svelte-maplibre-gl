@@ -1,23 +1,34 @@
 <script lang="ts">
-	import { trackRender } from './render.js';
+	import { trackQuery } from './render.js';
 	import { onDestroy, type Snippet } from 'svelte';
 	import type * as maplibregl from 'maplibre-gl';
 	import { getLayerContext, getMapContext } from '../contexts.svelte.js';
+	import { type QueryOptions, prepareFeatures, keyedFeatures } from './features.js';
 
-	interface Props extends maplibregl.QueryRenderedFeaturesOptions {
+	interface Props extends QueryOptions, maplibregl.QueryRenderedFeaturesOptions {
 		map?: maplibregl.Map;
 		geometry?: maplibregl.PointLike | [maplibregl.PointLike, maplibregl.PointLike];
 		features?: maplibregl.MapGeoJSONFeature[];
 		children?: Snippet<[maplibregl.MapGeoJSONFeature]>;
 	}
 
-	let { map: givenMap, geometry, features = $bindable([]), children, layers, ...options }: Props = $props();
+	let {
+		map: givenMap,
+		geometry,
+		features = $bindable([]),
+		children,
+		updateOn = 'render',
+		deduplicate = false,
+		sort,
+		layers,
+		...options
+	}: Props = $props();
 
 	features = [];
 	let map = $derived(givenMap || getMapContext().map);
 
 	$effect(() => {
-		if (map) trackRender(map);
+		if (map) trackQuery(map, updateOn);
 		if (!map) {
 			features = [];
 			return;
@@ -28,39 +39,11 @@
 			...options
 		};
 		const _geometry = geometry;
-		let queriedFeatures: maplibregl.MapGeoJSONFeature[] = (
-			_geometry ? map.queryRenderedFeatures(_geometry, _options) : map.queryRenderedFeatures(_options)
-		)
-			// id may be undefined - fallback to properties.id or generate one
-			.map((feature: maplibregl.MapGeoJSONFeature, index: number) => {
-				feature.id = feature.id ?? feature.properties?.id ?? `svmlgl-feature-${index}`;
-				return feature;
-			});
-
-		// sort
-		queriedFeatures.sort((a: maplibregl.MapGeoJSONFeature, b: maplibregl.MapGeoJSONFeature) => {
-			return String(a.id).localeCompare(String(b.id));
-		});
-
-		features = queriedFeatures;
+		const queried = _geometry ? map.queryRenderedFeatures(_geometry, _options) : map.queryRenderedFeatures(_options);
+		features = prepareFeatures(queried, deduplicate, sort);
 	});
 
-	// The same feature can be returned once per tile it crosses and once per layer, so the ID alone is not unique.
-	let items = $derived.by(() => {
-		const counts: Record<string, number> = Object.create(null);
-		return features.map((feature) => {
-			const base = JSON.stringify([
-				feature.layer?.id,
-				feature.source,
-				feature.sourceLayer,
-				typeof feature.id,
-				feature.id
-			]);
-			const count = counts[base] ?? 0;
-			counts[base] = count + 1;
-			return { feature, key: `${base}:${count}` };
-		});
-	});
+	let items = $derived(keyedFeatures(features));
 
 	onDestroy(() => {
 		features = [];

@@ -3,7 +3,14 @@ import type { LayerSpecification, MapGeoJSONFeature } from 'maplibre-gl';
 import { describe, expect, it } from 'vitest';
 import { mergeUserLayers } from './lib/layer-order';
 import { wouldChangePadding } from './lib/utils';
-import { featureKey, isSameFeatureList, prepareSourceFeatures, reuseFeatures } from './lib/utilities/features';
+import {
+	featureKey,
+	keyedFeatures,
+	isSameFeatureList,
+	prepareFeatures,
+	compareFeatureIds,
+	reuseFeatures
+} from './lib/utilities/features';
 
 describe('partial padding', () => {
 	const size = fc.integer({ min: 0, max: 512 });
@@ -49,6 +56,21 @@ describe('source query updates', () => {
 				}) as unknown as MapGeoJSONFeature
 		);
 
+	it('preserves order, missing IDs and repeated fragments with distinct rendering keys', () => {
+		fc.assert(
+			fc.property(fc.array(point), (frame) => {
+				const input = frame.flatMap((feature) => [structuredClone(feature), structuredClone(feature)]);
+				const before = structuredClone(input);
+				const output = prepareFeatures(input);
+				const items = keyedFeatures(output);
+				expect(items.map((item) => item.feature)).toStrictEqual(before);
+				expect(new Set(items.map((item) => item.key)).size).toBe(input.length);
+				prepareFeatures(input, false, compareFeatureIds);
+				expect(input).toStrictEqual(before);
+			})
+		);
+	});
+
 	it('publishes the same values as recomputing each frame from scratch', () => {
 		// Draw successive frames from a shared pool so edits, repeats and reordering are frequent.
 		const sequences = fc
@@ -65,7 +87,7 @@ describe('source query updates', () => {
 					const next = structuredClone(frame);
 					const result = isSameFeatureList(raw, next)
 						? previous
-						: reuseFeatures(previous, prepareSourceFeatures(next), featureKey);
+						: reuseFeatures(previous, prepareFeatures(next, true, compareFeatureIds), featureKey);
 					expect(result).toStrictEqual(expected);
 					expect(new Set(result.map(featureKey)).size).toBe(result.length);
 					const repeated = structuredClone(expected);

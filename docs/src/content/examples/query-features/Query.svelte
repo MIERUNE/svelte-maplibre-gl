@@ -31,7 +31,7 @@
 		>
 			{#if mode == 'source'}
 				<!-- map.querySourceFeatures() -->
-				<QuerySourceFeatures bind:features>
+				<QuerySourceFeatures deduplicate bind:features>
 					{#snippet children(feature: maplibregl.MapGeoJSONFeature)}
 						{#if feature.geometry.type === 'Point'}
 							<Marker lnglat={feature.geometry.coordinates as [number, number]} />
@@ -42,7 +42,7 @@
 			<CircleLayer paint={{ 'circle-color': 'red', 'circle-radius': 4 }}>
 				{#if mode == 'rendered'}
 					<!-- map.queryRenderedFeatures() -->
-					<QueryRenderedFeatures bind:features>
+					<QueryRenderedFeatures deduplicate bind:features>
 						{#snippet children(feature: maplibregl.MapGeoJSONFeature)}
 							{#if feature.geometry.type === 'Point'}
 								<Marker lnglat={feature.geometry.coordinates as [number, number]} />
@@ -63,14 +63,14 @@
 			</Tabs.List>
 			<Tabs.Content value="source" class="min-h-0 shrink overflow-scroll">
 				<ul class="m-0 ml-2 overflow-scroll px-3 text-xs">
-					{#each features as feature (feature.id)}
+					{#each features as feature, i (i)}
 						<li>{feature.properties.title}</li>
 					{/each}
 				</ul>
 			</Tabs.Content>
 			<Tabs.Content value="rendered" class="min-h-0 shrink overflow-scroll">
 				<ul class="m-0 ml-4 overflow-scroll px-3 text-xs">
-					{#each features as feature (feature.id)}
+					{#each features as feature, i (i)}
 						<li>{feature.properties.title}</li>
 					{/each}
 				</ul>
