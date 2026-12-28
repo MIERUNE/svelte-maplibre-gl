@@ -17,10 +17,9 @@ test('rendered query keeps features that repeat an ID across tiles and layers', 
 		(window as unknown as { __map: Map }).__map
 			.queryRenderedFeatures({ layers: ['fill-a', 'fill-b'] })
 			.map((feature) => `${feature.layer.id}:${feature.id}`)
-			.sort()
 	);
 	// The square crosses tile boundaries, so each layer returns it more than once.
 	expect(queried.filter((key) => key === 'fill-a:1').length).toBeGreaterThan(1);
-	await expect.poll(async () => (await page.locator('[data-feature]').allTextContents()).sort()).toEqual(queried);
+	await expect.poll(() => page.locator('[data-feature]').allTextContents()).toEqual(queried);
 	expect(errors).toEqual([]);
 });

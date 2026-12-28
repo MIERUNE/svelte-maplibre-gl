@@ -136,11 +136,17 @@ export function reuseFeatures<T extends maplibregl.MapGeoJSONFeature>(
 	next: T[],
 	key: (feature: T, index: number) => unknown
 ): readonly T[] {
-	const previousByKey = new Map<unknown, T>();
-	previous.forEach((feature, index) => previousByKey.set(key(feature, index), feature));
+	// Each occurrence consumes a separate previous item, even for identical fragments.
+	const previousByKey = new Map<unknown, T[]>();
+	for (let i = previous.length - 1; i >= 0; i--) {
+		const id = key(previous[i], i);
+		const bucket = previousByKey.get(id);
+		if (bucket) bucket.push(previous[i]);
+		else previousByKey.set(id, [previous[i]]);
+	}
 	let unchanged = previous.length === next.length;
 	for (let i = 0; i < next.length; i++) {
-		const old = previousByKey.get(key(next[i], i));
+		const old = previousByKey.get(key(next[i], i))?.pop();
 		if (old && isSameFeature(old, next[i])) next[i] = old;
 		if (next[i] !== previous[i]) unchanged = false;
 	}
@@ -151,15 +157,41 @@ export function featureKey(feature: maplibregl.MapGeoJSONFeature, index: number)
 	return feature.id === undefined ? `index:${index}` : `id:${typeof feature.id}:${feature.id}`;
 }
 
-/** Keep the first occurrence of each ID and every feature without an ID. */
-export function prepareSourceFeatures(queried: readonly maplibregl.MapGeoJSONFeature[]) {
-	const ids = new Set<number | string>();
-	return queried
-		.filter(({ id }) => {
-			if (id === undefined) return true;
-			if (ids.has(id)) return false;
-			ids.add(id);
+type Feature = maplibregl.MapGeoJSONFeature;
+
+export interface QueryOptions {
+	updateOn?: 'render' | 'idle';
+	deduplicate?: boolean;
+	sort?: (a: Feature, b: Feature) => number;
+}
+
+function identity(feature: Feature) {
+	return JSON.stringify([feature.layer?.id, feature.source, feature.sourceLayer, feature.id]);
+}
+
+/** Keep the first copy in each layer. Anonymous features cannot be deduplicated. */
+export function prepareFeatures(queried: Feature[], deduplicate = false, sort?: QueryOptions['sort']) {
+	let result = queried;
+	if (deduplicate) {
+		const ids = new Set<string>();
+		result = queried.filter((feature) => {
+			if (feature.id == null) return true;
+			const key = identity(feature);
+			if (ids.has(key)) return false;
+			ids.add(key);
 			return true;
-		})
-		.sort(compareFeatureIds);
+		});
+	}
+	return sort ? [...result].sort(sort) : result;
+}
+
+/** Tile fragments may share an ID. Keep occurrence numbers out of the data. */
+export function keyedFeatures(features: Feature[]) {
+	const counts = new Map<string, number>();
+	return features.map((feature) => {
+		const base = identity(feature);
+		const count = counts.get(base) ?? 0;
+		counts.set(base, count + 1);
+		return { feature, key: `${base}:${count}` };
+	});
 }
