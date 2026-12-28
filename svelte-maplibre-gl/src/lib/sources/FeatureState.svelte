@@ -14,47 +14,54 @@
 	let { id, source: _sourceId, sourceLayer, state: featureState, children }: Props = $props();
 
 	const mapCtx = getMapContext();
-	if (!mapCtx.map) throw new Error('Map instance is not initialized.');
+	const map = mapCtx.map;
+	if (!map) throw new Error('Map instance is not initialized.');
 
 	let source = $derived(_sourceId || getSourceContext().id);
 
-	let prevKeys: string[] = [];
-	let prevIdentifier: maplibregl.FeatureIdentifier = { source: '' };
+	let previous: maplibregl.FeatureIdentifier | undefined;
+	let previousState: Record<string, unknown> = {};
+	let appliedSource: maplibregl.Source | undefined;
+
+	// Feature state belongs to the source instance, which a style rebuild can replace.
+	const restore = () => {
+		if (previous?.id === undefined) return;
+		const current = map.getSource(previous.source);
+		if (current && current !== appliedSource) {
+			map.setFeatureState(previous, previousState);
+			appliedSource = current;
+		}
+	};
+	map.on('style.load', restore);
 
 	$effect(() => {
-		if (!mapCtx.map) {
-			return;
-		}
-
-		const newKeys = new Set(Object.keys(featureState));
-
-		if (prevIdentifier.id !== undefined) {
-			const targetIdChanged =
-				prevIdentifier.id !== id || prevIdentifier.source !== source || prevIdentifier.sourceLayer !== sourceLayer;
-			for (const key of prevKeys) {
-				// Remove previous key-values from the previous feature
-				if (targetIdChanged || !newKeys.has(key)) {
-					mapCtx.map.removeFeatureState(prevIdentifier, key);
+		const identifier = $state.snapshot({ source, sourceLayer, id });
+		const state = $state.snapshot(featureState);
+		if (previous && appliedSource && map.getSource(previous.source) === appliedSource) {
+			const targetChanged = previous.id !== id || previous.source !== source || previous.sourceLayer !== sourceLayer;
+			for (const key of Object.keys(previousState)) {
+				if (targetChanged || !Object.hasOwn(state, key)) {
+					map.removeFeatureState(previous, key);
 				}
 			}
 		}
 
-		// Set new key-values
-		const identifier = $state.snapshot({ source, sourceLayer, id });
-		if (identifier.id !== undefined) {
-			mapCtx.map.setFeatureState(identifier, $state.snapshot(featureState));
-		}
-
-		prevKeys = Array.from(newKeys);
-		prevIdentifier = identifier;
+		previous = identifier;
+		previousState = state;
+		appliedSource = undefined;
+		restore();
+		// RawSource defers addSource to a microtask when mounting in a loaded style.
+		if (!appliedSource && id !== undefined) queueMicrotask(restore);
 	});
 
 	onDestroy(() => {
-		if (mapCtx.map && prevIdentifier.id !== undefined) {
-			for (const key of prevKeys) {
-				mapCtx.map.removeFeatureState(prevIdentifier, key);
+		map.off('style.load', restore);
+		if (mapCtx.map && previous && appliedSource && map.getSource(previous.source) === appliedSource) {
+			for (const key of Object.keys(previousState)) {
+				map.removeFeatureState(previous, key);
 			}
 		}
+		previous = undefined;
 	});
 </script>
 

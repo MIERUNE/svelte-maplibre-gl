@@ -34,7 +34,12 @@ test.describe('examples smoke', () => {
 			const errors: string[] = [];
 			page.on('pageerror', (err) => errors.push(err.message.split('\n')[0]));
 
-			await page.goto(`/examples/${slug}/`, { waitUntil: 'domcontentloaded' });
+			page.on('console', (message) => {
+				if (message.type() === 'error' && message.text().includes('svelte.dev/e/')) errors.push(message.text());
+			});
+			const response = await page.goto(`/examples/${slug}/`, { waitUntil: 'domcontentloaded' });
+			expect(response?.ok()).toBe(true);
+			await expect(page.locator('.maplibregl-canvas').first()).toBeVisible();
 			// Wait for network to settle, but bound the wait so examples that
 			// keep network busy (e.g. animate-images cycles through frames;
 			// especially in CI without warm caches) still proceed.

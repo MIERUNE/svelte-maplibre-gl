@@ -3,6 +3,7 @@
 	import { MapLibre } from 'svelte-maplibre-gl';
 	import type { Map as MapLibreMap } from 'maplibre-gl';
 
+	let enabled = $state(true);
 	let map = $state.raw<MapLibreMap>();
 
 	$effect(() => {
@@ -10,15 +11,16 @@
 	});
 </script>
 
+<button onclick={() => (enabled = !enabled)}>Toggle options</button>
 <MapLibre
 	bind:map
 	padding={{ left: 100, top: 0, right: 0, bottom: 0 }}
-	showTileBoundaries={true}
-	showPadding={true}
-	showCollisionBoxes={true}
-	showOverdrawInspector={true}
-	repaint={true}
-	vertices={true}
+	showTileBoundaries={enabled}
+	showPadding={enabled}
+	showCollisionBoxes={enabled}
+	showOverdrawInspector={enabled}
+	repaint={enabled}
+	vertices={enabled}
 	style={{ version: 8, sources: {}, layers: [] }}
 	class="h-[200px] w-full"
 />

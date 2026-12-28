@@ -27,3 +27,17 @@ test('marker offset can be reset to the default', async ({ page }) => {
 
 	expect(errors).toEqual([]);
 });
+
+test('dragging a marker updates its binding and the prop moves it back', async ({ page }) => {
+	await page.goto('/test/marker-offset-reset/');
+	const marker = page.locator('.offset-marker');
+	await expect(marker).toBeVisible();
+	const start = (await marker.boundingBox())!;
+	await marker.hover();
+	await page.mouse.down();
+	await page.mouse.move(start.x + 80, start.y + start.height / 2, { steps: 8 });
+	await page.mouse.up();
+	await expect.poll(async () => Number(await page.locator('output').textContent())).toBeGreaterThan(0);
+	await page.getByRole('button', { name: 'Reset position' }).click();
+	await expect.poll(async () => (await marker.boundingBox())?.x).toBeCloseTo(start.x, 0);
+});

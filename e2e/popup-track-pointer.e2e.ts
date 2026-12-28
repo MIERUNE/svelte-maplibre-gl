@@ -17,3 +17,19 @@ test('popup leaves pointer tracking when trackPointer becomes false', async ({ p
 	await expect(page.locator('.maplibregl-popup')).not.toHaveClass(/maplibregl-popup-track-pointer/);
 	expect(errors).toEqual([]);
 });
+
+test('closing and reopening a popup keeps its open binding in sync', async ({ page }) => {
+	await page.goto('/test/popup-track-pointer/');
+	await page.evaluate(() =>
+		(window as unknown as { __setTrackPointer: (next: boolean) => void }).__setTrackPointer(false)
+	);
+	const popup = page.locator('.maplibregl-popup');
+	for (const target of [page.locator('.maplibregl-popup-close-button'), page.locator('.maplibregl-canvas')]) {
+		await target.click({ position: { x: 5, y: 5 } });
+		await expect(page.locator('output')).toHaveText('false');
+		await expect(popup).toHaveCount(0);
+		await page.getByRole('button', { name: 'Open popup' }).click();
+		await expect(page.locator('output')).toHaveText('true');
+		await expect(popup).toHaveCount(1);
+	}
+});

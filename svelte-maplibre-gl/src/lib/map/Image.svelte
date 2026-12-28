@@ -20,6 +20,21 @@
 
 	const mapCtx = getMapContext();
 	let prevId = untrack(() => id);
+
+	$effect(() => {
+		const map = mapCtx.map;
+		if (!map) return;
+		// A style rebuild drops runtime images. Diffed updates can fire synchronously.
+		const restore = () =>
+			untrack(() => {
+				if (!map.hasImage(id)) map.addImage(id, srcImage, options);
+			});
+		map.on('style.load', restore);
+		return () => {
+			map.off('style.load', restore);
+		};
+	});
+
 	let firstRun = true;
 
 	$effect(() => {
@@ -34,11 +49,11 @@
 			(id !== prevId || srcImage.width !== prevImage.data.width || srcImage.height !== prevImage.data.height)
 		) {
 			mapCtx.map?.removeImage(prevId);
-			prevId = id;
 			// We just removed it, so the new id has no existing image to update.
 			prevImage = undefined;
 		}
 
+		prevId = id;
 		if (!prevImage) {
 			mapCtx.map.addImage(
 				id,
@@ -74,6 +89,6 @@
 	});
 
 	onDestroy(() => {
-		mapCtx.map?.removeImage(id);
+		if (mapCtx.map?.hasImage(prevId)) mapCtx.map.removeImage(prevId);
 	});
 </script>

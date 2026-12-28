@@ -1,4 +1,4 @@
-import { expect, test } from '@playwright/test';
+import { expect, test, type Page } from '@playwright/test';
 import type { GeoJSONSource, Map } from 'maplibre-gl';
 
 type TestWindow = Window & { __map: Map; __source: GeoJSONSource };
@@ -45,4 +45,91 @@ test('style changes preserve global state overrides and reconnect a rebuilt sour
 	await expect.poll(getGlobalState).toMatchObject({ mode: 'third', removed: 'third' });
 	await originalSource.dispose();
 	expect(errors).toEqual([]);
+});
+
+async function rebuildStyle(page: Page) {
+	const original = await page.evaluateHandle(() => (window as unknown as TestWindow).__source);
+	await page.getByRole('button', { name: 'Rebuild style' }).click();
+	await page.waitForFunction((previous) => {
+		const source = (window as unknown as TestWindow).__source;
+		return source && source !== previous;
+	}, original);
+	await original.dispose();
+}
+
+test('feature state follows selection, style rebuilds and unmounting', async ({ page }) => {
+	await page.goto('/test/style-swap-state/');
+	await page.waitForFunction(() => (window as unknown as TestWindow).__source);
+	const click = (name: string) => page.getByRole('button', { name }).click();
+	const states = () =>
+		page.evaluate(() => {
+			const { __map } = window as unknown as TestWindow;
+			return [0, 1].map((id) => __map.getFeatureState({ source: 'managed', id }));
+		});
+	await expect.poll(states).toEqual([{ selected: true, highlight: true }, {}]);
+	await page.evaluate(() => {
+		(window as unknown as TestWindow).__map.setFeatureState({ source: 'managed', id: 0 }, { external: true });
+	});
+	await expect.poll(states).toEqual([{ external: true, selected: true, highlight: true }, {}]);
+	await click('Remove highlight');
+	await expect.poll(states).toEqual([{ external: true, selected: true }, {}]);
+	await click('Select second');
+	await expect.poll(states).toEqual([{ external: true }, { selected: true }]);
+	await rebuildStyle(page);
+	await expect.poll(states).toEqual([{}, { selected: true }]);
+	await click('Deselect');
+	await expect.poll(states).toEqual([{}, {}]);
+});
+
+test('a newer style supersedes an in-flight request and keeps the latest overrides', async ({ page }) => {
+	let release!: () => void;
+	const gate = new Promise<void>((resolve) => {
+		release = resolve;
+	});
+	await page.route('**/pending-style.json', async (route) => {
+		await gate;
+		await route.fulfill({ json: { version: 8, sources: {}, layers: [], state: { removed: { default: 'stale' } } } });
+	});
+	await page.goto('/test/style-swap-state/');
+	await page.waitForFunction(() => (window as unknown as TestWindow).__source);
+	const pending = page.waitForRequest('**/pending-style.json');
+	try {
+		await page.getByRole('button', { name: 'Load remote style' }).click();
+		await pending;
+		await page.getByRole('button', { name: 'Update state' }).click();
+		await page.getByRole('button', { name: 'Switch style' }).click();
+	} finally {
+		release();
+	}
+	// A superseded request may be cancelled or finish after the new style is active.
+	const response = await (await pending).response();
+	await response?.finished();
+	await page.evaluate(async () => {
+		const map = (window as unknown as TestWindow).__map;
+		const idle = map.once('idle');
+		map.triggerRepaint();
+		await idle;
+	});
+	await expect
+		.poll(() => page.evaluate(() => (window as unknown as TestWindow).__map.getGlobalState()))
+		.toMatchObject({ mode: 'runtime', removed: 'second' });
+});
+
+test('a managed image can be resized, restored on rebuild and removed', async ({ page }) => {
+	await page.goto('/test/style-swap-state/');
+	await page.waitForFunction(() => (window as unknown as TestWindow).__source);
+	const image = () =>
+		page.evaluate(() => {
+			const badge = (window as unknown as TestWindow).__map.getImage('badge');
+			return badge && [badge.data.width, badge.pixelRatio];
+		});
+	const cycle = page.getByRole('button', { name: 'Cycle image' });
+	await cycle.click();
+	await expect.poll(image).toEqual([1, 2]);
+	await cycle.click();
+	await expect.poll(image).toEqual([2, 2]);
+	await rebuildStyle(page);
+	await expect.poll(image).toEqual([2, 2]);
+	await cycle.click();
+	await expect.poll(image).toBeUndefined();
 });

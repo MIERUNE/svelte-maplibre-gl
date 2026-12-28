@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test';
-import type { Map, StyleSpecification } from 'maplibre-gl';
+import type { GeoJSONSource, Map, MapGeoJSONFeature, StyleSpecification } from 'maplibre-gl';
 
 const style = { version: 8, sources: {}, layers: [] } satisfies StyleSpecification;
 
@@ -31,6 +31,8 @@ test('in-place layer changes are applied before and after the style loads', asyn
 
 		await page.getByRole('button', { name: 'Update layer' }).click();
 		await expect.poll(layerProperties).toEqual([10, 'visible', ['==', ['get', 'name'], 'First point']]);
+		await page.getByRole('button', { name: 'Reset layer' }).click();
+		await expect.poll(async () => (await layerProperties())?.slice(0, 2)).toEqual([undefined, undefined]);
 	} finally {
 		releaseStyle();
 	}
@@ -44,4 +46,49 @@ test('source query renders multiple features without IDs', async ({ page }) => {
 	await expect(page.getByText('First point', { exact: true })).toBeVisible();
 	await expect(page.getByText('Second point', { exact: true })).toBeVisible();
 	expect(errors).toEqual([]);
+});
+
+test('source queries skip unchanged repaints and publish edits with the same ID', async ({ page }) => {
+	type QueryWindow = Window & { __map: Map; __features: MapGeoJSONFeature[] };
+	await page.route('**/reactive-layer-style.json', (route) => route.fulfill({ json: style }));
+	await page.goto('/test/reactive-layer-features/');
+	await expect(page.locator('[data-point]')).toHaveCount(2);
+	const setPoint = (name: string, lng: number) =>
+		page.evaluate(
+			({ name, lng }) => {
+				const map = (window as unknown as QueryWindow).__map;
+				map.getSource<GeoJSONSource>('points')!.setData({
+					type: 'Feature',
+					id: 1,
+					properties: { name },
+					geometry: { type: 'Point', coordinates: [lng, 0.2] }
+				});
+			},
+			{ name, lng }
+		);
+	await setPoint('One', 0.2);
+	await expect(page.locator('[data-point]')).toHaveText(['One']);
+	expect(
+		await page.evaluate(async () => {
+			const w = window as unknown as QueryWindow;
+			const before = w.__features;
+			for (let i = 0; i < 3; i++) {
+				const rendered = w.__map.once('render');
+				w.__map.triggerRepaint();
+				await rendered;
+			}
+			return before === w.__features;
+		})
+	).toBe(true);
+	await setPoint('Updated', 0.2);
+	await expect(page.locator('[data-point]')).toHaveText(['Updated']);
+	await setPoint('Updated', 0.4);
+	await expect
+		.poll(() =>
+			page.evaluate(() => {
+				const geometry = (window as unknown as QueryWindow).__features[0]?.geometry;
+				return geometry?.type === 'Point' ? geometry.coordinates[0] : undefined;
+			})
+		)
+		.toBeCloseTo(0.4, 2);
 });
