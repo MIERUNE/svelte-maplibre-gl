@@ -219,11 +219,10 @@
 	});
 
 	$effect(() => {
-		beforeId;
+		const anchor = beforeId;
 		if (firstRun) return;
-		mapCtx.applyStyleEffect((map) => {
-			map.moveLayer(id, beforeId);
-		});
+		// Renaming already preserves the current position. Only move on a new anchor.
+		mapCtx.applyStyleEffect((map) => map.moveLayer(mountedId, anchor));
 	});
 
 	onDestroy(() => {

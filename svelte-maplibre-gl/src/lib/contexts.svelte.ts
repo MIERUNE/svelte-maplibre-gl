@@ -14,6 +14,8 @@ import { createContext, getAbortSignal, getContext, setContext, untrack } from '
 import { mergeUserLayers } from './layer-order.js';
 import { SvelteMap, SvelteSet } from 'svelte/reactivity';
 
+type SourceSpec = SourceSpecification | CanvasSourceSpecification;
+
 // Marker context is optional. Early versions of createContext have no presence check.
 const MARKER_CONTEXT_KEY = Symbol('MapLibre marker context');
 
@@ -78,17 +80,18 @@ class MapContext {
 		});
 	}
 
-	addSource(id: string, source: SourceSpecification | CanvasSourceSpecification) {
+	addSource(id: string, source: SourceSpec | (() => SourceSpec)) {
 		this.userSources.add(id);
 		this.waitForStyleLoaded((map) => {
-			map.addSource(id, source);
+			// A queued component can receive new props before the style is writable.
+			map.addSource(id, typeof source === 'function' ? untrack(source) : source);
 		});
 	}
 
 	readonly sourceReplaced = new SvelteSet<(id: string) => void>();
 
 	/** Replace a source without unmounting its consumers, including sibling layers. */
-	replaceSource(id: string, next: SourceSpecification | CanvasSourceSpecification) {
+	replaceSource(id: string, next: SourceSpec) {
 		const map = this.map;
 		if (!map) return;
 		const layers = map.getStyle().layers.filter((layer) => 'source' in layer && layer.source === id);

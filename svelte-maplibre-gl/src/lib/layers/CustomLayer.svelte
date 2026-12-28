@@ -44,9 +44,16 @@
 	const id = untrack(() => _id) ?? `svmlgl-layer-${uid}`;
 	prepareLayerContext().id = id;
 	const customLayer = untrack(() => {
-		const layer = implementation as maplibregl.CustomLayerInterface;
-		layer.id ??= id;
-		layer.type = 'custom';
+		// Each mount owns its ID. Keep class methods bound to the original instance,
+		// including implementations that use private fields.
+		const layer = Object.create(implementation, {
+			id: { value: id, enumerable: true },
+			type: { value: 'custom', enumerable: true }
+		}) as maplibregl.CustomLayerInterface;
+		for (const name of ['onAdd', 'onRemove', 'render', 'prerender', 'renderToTerrainTile'] as const) {
+			const method = Reflect.get(implementation, name);
+			if (typeof method === 'function') Object.defineProperty(layer, name, { value: method.bind(implementation) });
+		}
 		return layer;
 	});
 

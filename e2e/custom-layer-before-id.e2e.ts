@@ -45,3 +45,18 @@ test('custom layer reacts to beforeId changes', async ({ page }) => {
 
 	expect(errors).toEqual([]);
 });
+
+test('remounting a shared custom implementation leaves no layer after removal', async ({ page }) => {
+	await page.goto('/test/custom-layer-before-id/');
+	const order = () =>
+		page.evaluate(() => (window as unknown as { __map?: import('maplibre-gl').Map }).__map?.getLayersOrder());
+	await expect.poll(order).toContain('custom');
+	const initial = await order();
+	const toggle = page.getByText('Toggle shared', { exact: true });
+	for (let i = 0; i < 2; i++) {
+		await toggle.click();
+		await expect.poll(order).toHaveLength(initial!.length + 1);
+		await toggle.click();
+		await expect.poll(order).toEqual(initial);
+	}
+});
