@@ -1,5 +1,11 @@
 # svelte-maplibre-gl
 
+## 2.4.2
+
+### Patch Changes
+
+- 26f2972: Apply accessor props such as `showPadding` when they are set on initial mount.
+
 ## 2.4.1
 
 ### Patch Changes
