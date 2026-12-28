@@ -1,8 +1,8 @@
 <script lang="ts">
-	import { onDestroy, untrack, type Snippet } from 'svelte';
+	import { onDestroy, tick, untrack, type Snippet } from 'svelte';
 	import type * as maplibregl from 'maplibre-gl';
 	import { getMapContext, getSourceContext, prepareLayerContext } from '../contexts.svelte.js';
-	import { generateLayerID, resetLayerEventListener } from '../utils.js';
+	import { resetLayerEventListener } from '../utils.js';
 	import type { MapLayerEventProps } from './common.js';
 
 	interface Props
@@ -49,9 +49,15 @@
 	const mapCtx = getMapContext();
 	if (!mapCtx.map) throw new Error('Map instance is not initialized.');
 
-	const id = untrack(() => _id) ?? generateLayerID();
+	const uid = $props.id();
+	let id = $derived(_id ?? `svmlgl-layer-${uid}`);
 	const layerCtx = prepareLayerContext();
-	layerCtx.id = id;
+	layerCtx.id = untrack(() => id);
+	const inherited = untrack(() => (type !== 'background' && !sourceId ? getSourceContext() : undefined));
+
+	const slot = inherited?.nextLayer ?? 0;
+	if (inherited) inherited.nextLayer++;
+	const positionKey = (key: string) => (_id === undefined ? `index:${slot}` : `id:${key}`);
 
 	function createLayerObject(minzoom: number | undefined, maxzoom: number | undefined) {
 		const layer = {
@@ -62,7 +68,7 @@
 		} as maplibregl.LayerSpecification;
 
 		if (layer.type !== 'background') {
-			layer.source = sourceId ?? getSourceContext().id;
+			layer.source = sourceId ?? (inherited ?? getSourceContext()).id;
 		}
 
 		if (maxzoom !== undefined) {
@@ -87,7 +93,24 @@
 		return layer;
 	}
 
-	const addLayerObj = untrack(() => createLayerObject(minzoom, maxzoom));
+	let mountedId = untrack(() => id);
+	$effect(() => {
+		const nextId = id;
+		sourceId;
+		sourceLayer;
+		type;
+		layerCtx.id = nextId;
+		if (firstRun) return;
+		const next = untrack(() => createLayerObject(minzoom, maxzoom));
+		mapCtx.applyStyleEffect((map) => {
+			const order = map.getLayersOrder();
+			const index = order.indexOf(mountedId);
+			const anchor = untrack(() => beforeId) ?? (index >= 0 ? order[index + 1] : undefined);
+			mapCtx.removeLayer(mountedId);
+			mapCtx.addLayer(next, anchor);
+			mountedId = nextId;
+		});
+	});
 	const defaultMinzoom = 0;
 	const defaultMaxzoom = 24;
 
@@ -113,7 +136,13 @@
 	queueMicrotask(() => {
 		if (!firstRun) return;
 		firstRun = false;
-		mapCtx.addLayer(addLayerObj, beforeId);
+		mountedId = id;
+		const anchor = inherited?.positions.get(positionKey(id));
+		inherited?.positions.delete(positionKey(id));
+		mapCtx.addLayer(
+			createLayerObject(minzoom, maxzoom),
+			beforeId ?? (anchor && mapCtx.map?.getLayer(anchor) ? anchor : undefined)
+		);
 	});
 
 	$effect(() => resetLayerEventListener(mapCtx.map, 'click', id, onclick));
@@ -176,7 +205,7 @@
 		minzoom;
 		maxzoom;
 		if (!firstRun) {
-			mapCtx.waitForStyleLoaded((map) => {
+			mapCtx.applyStyleEffect((map) => {
 				setLayerZoomRange(map, minzoom, maxzoom);
 			});
 		}
@@ -192,7 +221,7 @@
 	$effect(() => {
 		beforeId;
 		if (firstRun) return;
-		mapCtx.waitForStyleLoaded((map) => {
+		mapCtx.applyStyleEffect((map) => {
 			map.moveLayer(id, beforeId);
 		});
 	});
@@ -200,7 +229,21 @@
 	onDestroy(() => {
 		// Suppress the queued microtask if it hasn't fired yet (rapid mount/unmount).
 		firstRun = false;
-		mapCtx.removeLayer(id);
+		const map = mapCtx.map;
+		if (inherited && map?.style && map.getLayer(mountedId)) {
+			// A keyed source replacement also removes sibling layers. Use the next external layer as the anchor.
+			const order = map.getLayersOrder();
+			const anchor = order
+				.slice(order.indexOf(mountedId) + 1)
+				.find((key) => map.getLayer(key)?.source !== inherited.id);
+			if (anchor) {
+				const key = positionKey(mountedId);
+				inherited.positions.set(key, anchor);
+				// A replacement reads the anchor in its addLayer microtask. Discard unused entries.
+				void tick().then(() => inherited.positions.delete(key));
+			}
+		}
+		mapCtx.removeLayer(mountedId);
 	});
 </script>
 

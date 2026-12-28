@@ -1,0 +1,145 @@
+import { test, expect } from '@playwright/test';
+import type * as gl from 'maplibre-gl';
+import type { CameraState } from '../svelte-maplibre-gl/src/lib/utils';
+
+type State = { map: gl.Map; marker: gl.Marker; popup: gl.Popup; source: gl.GeoJSONSource; camera: CameraState };
+declare global {
+	interface Window {
+		__v3: State;
+	}
+}
+test.beforeEach(async ({ page }) => {
+	await page.goto('/test/v3/');
+	await expect(page.locator('output')).toHaveText('1');
+	await page.waitForFunction(() => window.__v3?.map?.loaded());
+});
+test('camera updates in both directions and named hash preserves other parameters', async ({ page }) => {
+	expect(await page.evaluate(() => window.__v3.map.getZoom())).toBe(3);
+	await page.getByText('Camera', { exact: true }).click();
+	await expect.poll(() => page.evaluate(() => window.__v3.map.getZoom())).toBe(4);
+	await page.evaluate(() => {
+		location.hash = 'tab=one&map=6/10/20';
+	});
+	await page.getByText('Hash', { exact: true }).click();
+	await expect.poll(() => page.evaluate(() => window.__v3.camera.center)).toEqual([20, 10]);
+	await page.evaluate(() => {
+		window.__v3.map.jumpTo({ zoom: 7 });
+	});
+	await expect.poll(() => page.evaluate(() => window.__v3.camera.zoom)).toBe(7);
+	await expect(page).toHaveURL(/#tab=one&map=7\/10\/20/);
+	await page.getByText('Hash', { exact: true }).click();
+	await page.evaluate(() => {
+		window.__v3.map.jumpTo({ zoom: 8 });
+	});
+	await expect(page).toHaveURL(/#tab=one&map=7\/10\/20/);
+});
+test('instance bindings and class arrays follow constructor option changes', async ({ page }) => {
+	const before = await page.evaluateHandle(() => window.__v3);
+	await page.getByText('Options', { exact: true }).click();
+	await expect(page.locator('.target.active')).toHaveCount(3);
+	await expect(page.locator('.maplibregl-popup-close-button')).toHaveCount(1);
+	expect(
+		await page.evaluate((old) => old.marker !== window.__v3.marker && old.popup !== window.__v3.popup, before)
+	).toBe(true);
+});
+test('source and layer identity changes preserve order and managed state', async ({ page }) => {
+	const order = () => page.evaluate(() => window.__v3.map.getLayersOrder());
+	await expect.poll(order).toEqual(['old', 'last']);
+	await page.getByText('Layer', { exact: true }).click();
+	await expect.poll(order).toEqual(['new', 'last']);
+	const original = await page.evaluateHandle(() => window.__v3.source);
+	await page.getByText('Buffer', { exact: true }).click();
+	await expect
+		.poll(() =>
+			page.evaluate(
+				(old) =>
+					!!window.__v3.source &&
+					old !== window.__v3.source &&
+					window.__v3.source === window.__v3.map.getSource('first'),
+				original
+			)
+		)
+		.toBe(true);
+	await expect.poll(order).toEqual(['new', 'last']);
+	await page.getByText('Source', { exact: true }).click();
+	await expect
+		.poll(() =>
+			page.evaluate(() => {
+				const { map, source } = window.__v3;
+				return [
+					!map.getSource('first'),
+					!!source && source === map.getSource('second'),
+					map.getSource('second') && map.getFeatureState({ source: 'second', id: 1 }).selected
+				];
+			})
+		)
+		.toEqual([true, true, true]);
+	await expect.poll(order).toEqual(['new', 'last']);
+});
+test('idle queries ignore render events', async ({ page }) => {
+	await page.getByText('Idle', { exact: true }).click();
+	const counts = await page.evaluate(async () => {
+		const { map } = window.__v3;
+		const original = map.querySourceFeatures.bind(map);
+		let count = 0;
+		map.querySourceFeatures = (...args) => {
+			count++;
+			return original(...args);
+		};
+		map.fire('render');
+		await Promise.resolve();
+		const afterRender = count;
+		map.fire('idle');
+		await Promise.resolve();
+		return [afterRender, count];
+	});
+	expect(counts).toEqual([0, 1]);
+});
+
+test('uninitialized camera binding receives moves', async ({ page }) => {
+	await page.evaluate(() => {
+		window.__v3.map.jumpTo({ zoom: 5 });
+	});
+	await expect.poll(() => page.evaluate(() => window.__v3.camera?.zoom)).toBe(5);
+});
+test('rebuilding a source keeps sibling layers', async ({ page }) => {
+	await page.getByText('Sibling', { exact: true }).click();
+	const order = () => page.evaluate(() => window.__v3.map.getLayersOrder());
+	await expect.poll(order).toEqual(['old', 'last', 'sibling']);
+	const original = await page.evaluateHandle(() => window.__v3.source);
+	await page.getByText('Buffer', { exact: true }).click();
+	await expect
+		.poll(() =>
+			page.evaluate(
+				(old) =>
+					!!window.__v3.source &&
+					old !== window.__v3.source &&
+					window.__v3.source === window.__v3.map.getSource('first'),
+				original
+			)
+		)
+		.toBe(true);
+	await expect.poll(order).toEqual(['old', 'last', 'sibling']);
+});
+
+test('construction options and canvas element identity update independently of source IDs', async ({ page }) => {
+	const before = await page.evaluateHandle(() => window.__v3);
+	const canvas = () => page.evaluate(() => window.__v3.map.getSource<gl.CanvasSource>('canvas')?.getCanvas().id);
+	await expect.poll(canvas).toBe('canvas-a');
+	await page.getByText('Alternate', { exact: true }).click();
+	await expect.poll(canvas).toBe('canvas-b');
+	await expect(page.locator('.control-test.highlight')).toHaveCount(1);
+	await expect
+		.poll(() =>
+			page.evaluate((old) => {
+				const { map, source, marker, popup } = window.__v3;
+				return [
+					source !== old.source,
+					marker !== old.marker,
+					popup !== old.popup,
+					map.getFeatureState({ source: 'first', id: 1 }).selected
+				];
+			}, before)
+		)
+		.toEqual([true, true, true, true]);
+});

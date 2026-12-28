@@ -3,8 +3,8 @@
 
 	import { onDestroy, untrack, type Snippet } from 'svelte';
 	import type * as maplibregl from 'maplibre-gl';
-	import { getMapContext } from '../contexts.svelte.js';
-	import { generateLayerID, resetLayerEventListener } from '../utils.js';
+	import { getMapContext, prepareLayerContext } from '../contexts.svelte.js';
+	import { resetLayerEventListener } from '../utils.js';
 	import type { MapLayerEventProps } from './common.js';
 
 	interface Props extends MapLayerEventProps {
@@ -40,7 +40,9 @@
 	const mapCtx = getMapContext();
 	if (!mapCtx.map) throw new Error('Map instance is not initialized.');
 
-	const id = untrack(() => _id) ?? generateLayerID();
+	const uid = $props.id();
+	const id = untrack(() => _id) ?? `svmlgl-layer-${uid}`;
+	prepareLayerContext().id = id;
 	const customLayer = untrack(() => {
 		const layer = implementation as maplibregl.CustomLayerInterface;
 		layer.id ??= id;

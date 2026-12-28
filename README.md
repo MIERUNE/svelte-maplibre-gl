@@ -26,6 +26,12 @@ License: MIT or Apache 2.0
 npm install --save-dev svelte-maplibre-gl
 ```
 
+Import the stylesheet once in your app entry or root layout.
+
+```js
+import 'maplibre-gl/dist/maplibre-gl.css';
+```
+
 ## MapLibre compatibility
 
 The packages support MapLibre GL JS 5.19 and later in the 5.x series, and MapLibre GL JS 6.x.

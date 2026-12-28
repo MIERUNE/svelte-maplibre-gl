@@ -1,16 +1,5 @@
 import type * as maplibregl from 'maplibre-gl';
 
-let layerIdCounter = 0;
-let sourceIdCounter = 0;
-
-export function generateLayerID() {
-	return `svmlgl-layer-${layerIdCounter++}`;
-}
-
-export function generateSourceID() {
-	return `svmlgl-source-${sourceIdCounter++}`;
-}
-
 /**
  * Set an event listener on an Evented object, and return a function that will remove the listener.
  *
@@ -188,3 +177,8 @@ export function formatLngLat(target: maplibregl.LngLatLike, lnglat: maplibregl.L
 		return { lng: lnglat.lng, lat: lnglat.lat };
 	}
 }
+
+/** Camera inputs may be partial. Move events publish all seven fields. */
+export type CameraState = Partial<Omit<CameraTransform, 'center' | 'isPaddingEqual'>> & {
+	center?: maplibregl.LngLatLike;
+};

@@ -33,6 +33,12 @@ npm install
 npm install -D svelte-maplibre-gl
 ```
 
+Import the stylesheet once in your app entry or root layout.
+
+```js
+import 'maplibre-gl/dist/maplibre-gl.css';
+```
+
 ## 3. Add the Simplest Map
 
 Import the Vite adapter once to configure the MapLibre GL JS v6 worker, then add the simplest

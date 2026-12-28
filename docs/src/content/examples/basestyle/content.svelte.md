@@ -16,8 +16,7 @@ To customize each incoming base style, pass a `transformStyle(previous, next)` c
 `MapLibre`. Return the modified style. The component then restores your child sources and layers.
 MapLibre GL JS 6.16+ also applies the callback to the initial style.
 
-To listen for `style.load`, define `const events = { 'onstyle.load': handleStyleLoad }`
-and spread it onto the component with `<MapLibre {style} {...events}>`.
+Use `<MapLibre {style} onstyleload={handleStyleLoad}>` to listen for `style.load`.
 
 To override the base style's fonts, add `<Glyphs url={glyphsUrl} />` or
 `<FontFaces value={fontFaces} />` inside `MapLibre`. Both components are exported by

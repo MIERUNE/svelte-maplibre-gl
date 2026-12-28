@@ -12,7 +12,7 @@ import type {
 } from 'maplibre-gl';
 import { createContext, getAbortSignal, getContext, setContext, untrack } from 'svelte';
 import { mergeUserLayers } from './layer-order.js';
-import { SvelteSet } from 'svelte/reactivity';
+import { SvelteMap, SvelteSet } from 'svelte/reactivity';
 
 // Marker context is optional. Early versions of createContext have no presence check.
 const MARKER_CONTEXT_KEY = Symbol('MapLibre marker context');
@@ -83,6 +83,27 @@ class MapContext {
 		this.waitForStyleLoaded((map) => {
 			map.addSource(id, source);
 		});
+	}
+
+	readonly sourceReplaced = new SvelteSet<(id: string) => void>();
+
+	/** Replace a source without unmounting its consumers, including sibling layers. */
+	replaceSource(id: string, next: SourceSpecification | CanvasSourceSpecification) {
+		const map = this.map;
+		if (!map) return;
+		const layers = map.getStyle().layers.filter((layer) => 'source' in layer && layer.source === id);
+		const order = map.getLayersOrder();
+		const terrain = map.getTerrain();
+		if (terrain?.source === id) map.setTerrain(null);
+		for (const layer of layers) map.removeLayer(layer.id);
+		map.removeSource(id);
+		map.addSource(id, next);
+		// Restore from the top down so even consecutive layers have a live anchor.
+		for (const layer of layers.reverse()) {
+			map.addLayer(layer, order[order.indexOf(layer.id) + 1]);
+		}
+		if (terrain?.source === id) map.setTerrain(terrain);
+		for (const notify of this.sourceReplaced) notify(id);
 	}
 
 	removeSource(id: string) {
@@ -204,7 +225,15 @@ export function prepareMapContext() {
 	return setMapContext(new MapContext());
 }
 
+// Persist layer positions across the keyed source instance's teardown and remount.
+const [getLayerPositions, setLayerPositions] = createContext<Map<string, string>>();
+export function prepareLayerPositions() {
+	setLayerPositions(new SvelteMap());
+}
+
 class SourceContext {
+	positions = getLayerPositions();
+	nextLayer = 0;
 	id = $state('');
 }
 

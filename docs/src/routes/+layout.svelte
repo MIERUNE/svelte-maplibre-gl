@@ -1,4 +1,5 @@
 <script lang="ts">
+	import 'maplibre-gl/dist/maplibre-gl.css';
 	import '../app.css';
 	import { ModeWatcher } from 'mode-watcher';
 	import '$lib/assets/fonts/geist.css';
