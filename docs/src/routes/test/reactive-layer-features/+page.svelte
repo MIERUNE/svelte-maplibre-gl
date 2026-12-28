@@ -1,7 +1,7 @@
 <script lang="ts">
 	import 'svelte-maplibre-gl/vite';
 	import type { FeatureCollection, Point } from 'geojson';
-	import type { CircleLayerSpecification, FilterSpecification, Map } from 'maplibre-gl';
+	import type { CircleLayerSpecification, FilterSpecification, Map, MapGeoJSONFeature } from 'maplibre-gl';
 	import { CircleLayer, GeoJSONSource, MapLibre, QuerySourceFeatures } from 'svelte-maplibre-gl';
 
 	const data: FeatureCollection<Point> = {
@@ -12,6 +12,7 @@
 		]
 	};
 
+	let features = $state.raw<MapGeoJSONFeature[]>([]);
 	let map = $state.raw<Map>();
 	let paint = $state<NonNullable<CircleLayerSpecification['paint']>>({ 'circle-radius': 4 });
 	let layout = $state<NonNullable<CircleLayerSpecification['layout']>>({ visibility: 'visible' });
@@ -21,6 +22,10 @@
 		(window as unknown as { __map?: Map }).__map = map;
 	});
 
+	$effect(() => {
+		(window as unknown as { __features: MapGeoJSONFeature[] }).__features = features;
+	});
+
 	function updateLayer() {
 		paint['circle-radius'] = Number(paint['circle-radius']) + 3;
 		layout.visibility = layout.visibility === 'visible' ? 'none' : 'visible';
@@ -28,11 +33,17 @@
 	}
 </script>
 
+<button
+	onclick={() => {
+		delete paint['circle-radius'];
+		delete layout.visibility;
+	}}>Reset layer</button
+>
 <button onclick={updateLayer}>Update layer</button>
 <MapLibre bind:map style="/reactive-layer-style.json" class="h-[200px] w-full" zoom={7} center={[0.25, 0.25]}>
 	<GeoJSONSource id="points" {data} buffer={0}>
 		<CircleLayer id="point-layer" {paint} {layout} filter={filter satisfies FilterSpecification} />
-		<QuerySourceFeatures>
+		<QuerySourceFeatures bind:features>
 			{#snippet children(feature)}
 				<span data-point>{feature.properties.name}</span>
 			{/snippet}

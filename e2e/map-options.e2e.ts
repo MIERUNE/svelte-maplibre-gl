@@ -33,3 +33,43 @@ test('dragRotate applies new options after the map mounts', async ({ page }) => 
 	await page.getByRole('button', { name: 'Use linear rotation' }).click();
 	await expect.poll(getRotation).toEqual({ around: 'center', movement: 'linear' });
 });
+
+test('remounting creates one canvas and forwards each style load once', async ({ page }) => {
+	const errors: string[] = [];
+	page.on('pageerror', (err) => errors.push(err.message));
+	await page.goto('/test/map-options/');
+	const toggle = page.getByRole('button', { name: 'Toggle map' });
+	const canvas = page.locator('.maplibregl-canvas');
+	await expect(page.getByTestId('style-loads')).toHaveText('1');
+	for (let i = 2; i <= 4; i++) {
+		await toggle.click();
+		await expect(canvas).toHaveCount(0);
+		await toggle.click();
+		await expect(canvas).toHaveCount(1);
+		await expect(page.getByTestId('style-loads')).toHaveText(String(i));
+	}
+	expect(errors).toEqual([]);
+});
+
+test('toggling touch zoom respects manually disabled rotation', async ({ page }) => {
+	await page.goto('/test/map-options/');
+	await expect(page.getByTestId('style-loads')).toHaveText('1');
+	const calls = await page.evaluateHandle(() => {
+		const handler = (window as unknown as TestWindow).__map!.touchZoomRotate;
+		handler.disableRotation();
+		const calls = { count: 0 };
+		const enable = handler.enableRotation.bind(handler);
+		handler.enableRotation = () => {
+			calls.count++;
+			enable();
+		};
+		return calls;
+	});
+	const toggle = page.getByRole('button', { name: 'Toggle touch' });
+	const enabled = () => page.evaluate(() => (window as unknown as TestWindow).__map!.touchZoomRotate.isEnabled());
+	await toggle.click();
+	await expect.poll(enabled).toBe(false);
+	await toggle.click();
+	await expect.poll(enabled).toBe(true);
+	expect(await calls.jsonValue()).toEqual({ count: 0 });
+});
