@@ -32,6 +32,10 @@
 			appliedSource = current;
 		}
 	};
+	const onReplace = (id: string) => {
+		if (previous?.source === id) restore();
+	};
+	mapCtx.sourceReplaced.add(onReplace);
 	map.on('style.load', restore);
 
 	$effect(() => {
@@ -55,6 +59,7 @@
 	});
 
 	onDestroy(() => {
+		mapCtx.sourceReplaced.delete(onReplace);
 		map.off('style.load', restore);
 		if (mapCtx.map && previous && appliedSource && map.getSource(previous.source) === appliedSource) {
 			for (const key of Object.keys(previousState)) {

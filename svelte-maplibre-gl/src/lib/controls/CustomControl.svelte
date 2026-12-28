@@ -1,6 +1,7 @@
 <script lang="ts">
 	// https://maplibre.org/maplibre-gl-js/docs/API/interfaces/IControl/
 
+	import type { ClassValue } from 'svelte/elements';
 	import type { Snippet } from 'svelte';
 	import type * as maplibregl from 'maplibre-gl';
 	import { getMapContext } from '../contexts.svelte.js';
@@ -9,7 +10,7 @@
 		position?: maplibregl.ControlPosition;
 		control?: maplibregl.IControl;
 		group?: boolean;
-		class?: string;
+		class?: ClassValue;
 		children?: Snippet;
 	}
 	let { position, control: givenControl, class: className, group = true, children }: Props = $props();
@@ -54,7 +55,7 @@
 </script>
 
 {#if !hasGivenControl}
-	<div bind:this={el} class={`maplibregl-ctrl ${group ? 'maplibregl-ctrl-group' : ''} ${className ?? ''}`}>
+	<div bind:this={el} class={['maplibregl-ctrl', { 'maplibregl-ctrl-group': group }, className]}>
 		{@render children?.()}
 	</div>
 {/if}

@@ -62,4 +62,6 @@ export { default as QuerySourceFeatures } from './utilities/QuerySourceFeatures.
 export { default as QueryRenderedFeatures } from './utilities/QueryRenderedFeatures.svelte';
 
 // contexts
-export { getMapContext, getSourceContext, getMarkerContext } from './contexts.svelte.js';
+export { getMapContext, getSourceContext, getLayerContext, getMarkerContext } from './contexts.svelte.js';
+
+export type { CameraState } from './utils.js';

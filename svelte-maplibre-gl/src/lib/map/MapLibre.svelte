@@ -1,4 +1,6 @@
 <script lang="ts">
+	import { clsx } from 'clsx';
+	import type { ClassValue } from 'svelte/elements';
 	// https://maplibre.org/maplibre-gl-js/docs/API/classes/Map/
 
 	import { getAbortSignal, onDestroy, untrack, type Snippet } from 'svelte';
@@ -111,7 +113,11 @@
 		 * This allows you to directly interact with the underlying Map instance, enabling imperative API calls.
 		 */
 		map?: maplibregl.Map;
-		class?: string;
+		/** Bind an object to receive the complete camera state on movement. */
+		camera?: import('../utils.js').CameraState;
+		/** Alias for the dotted style.load event. */
+		onstyleload?: (event: StyleLoadEvent) => void;
+		class?: ClassValue;
 		/** Inline CSS `style` for the map container HTML element. Not to be confused with the map's style settings. */
 		inlineStyle?: string;
 		/** The padding in pixels around the viewport */
@@ -122,8 +128,6 @@
 		fov?: number;
 		/** Cursor style for the map canvas */
 		cursor?: string;
-		/** Loads and applies maplibre-gl.css from a CDN. Set to false if you want to include it manually. */
-		autoloadGlobalCss?: boolean;
 		/** Whether a two-finger gesture can rotate the map when `touchZoomRotate` is enabled. */
 		touchRotate?: boolean;
 		/**
@@ -157,10 +161,11 @@
 
 	let {
 		map = $bindable(undefined),
+		camera: view = $bindable(),
+		onstyleload,
 		class: className = '',
 		inlineStyle = '',
 		children,
-		autoloadGlobalCss: autoloadCss = true,
 
 		// Others
 		padding = $bindable(undefined),
@@ -221,20 +226,43 @@
 		// Map Options (others)
 		...restOptions
 	}: Props = $props();
-	const initialClassName = untrack(() => className);
-
-	$effect(() => {
-		if (autoloadCss && globalThis.window && !document.querySelector('link[href$="/maplibre-gl.css"]')) {
-			const link = document.createElement('link');
-			link.rel = 'stylesheet';
-			link.href = `https://unpkg.com/maplibre-gl@${maplibregl.getVersion()}/dist/maplibre-gl.css`;
-			document.head.appendChild(link);
-		}
-	});
+	const initialClassName = untrack(() => clsx(className));
 
 	let container: HTMLElement | undefined = $state();
 
 	const mapCtx = prepareMapContext();
+
+	// An unbound $bindable also stores writes locally. Never let our own snapshot
+	// mask later individual prop changes. A parent can replace or edit the camera.
+	let published: Props['camera'];
+	let output: ReturnType<typeof cameraSnapshot> | undefined;
+	const input = $derived.by(() => {
+		if (!view || view !== published || !output) return view;
+		const { center, zoom, bearing, pitch, roll, elevation, padding } = view;
+		const point = center && maplibregl.LngLat.convert(center);
+		if (
+			point?.lng !== output.center.lng ||
+			point.lat !== output.center.lat ||
+			zoom !== output.zoom ||
+			bearing !== output.bearing ||
+			pitch !== output.pitch ||
+			roll !== output.roll ||
+			elevation !== output.elevation ||
+			!padding ||
+			!output.isPaddingEqual(padding)
+		)
+			return view;
+		return undefined;
+	});
+	const requested = $derived({
+		center: input?.center ?? center,
+		zoom: input?.zoom ?? zoom,
+		bearing: input?.bearing ?? bearing,
+		pitch: input?.pitch ?? pitch,
+		roll: input?.roll ?? roll,
+		elevation: input?.elevation ?? elevation,
+		padding: input?.padding ?? padding
+	});
 	let initialGlobalStateKeys: string[] = [];
 	let prevGlobalState: Map<string, unknown> | undefined;
 
@@ -249,25 +277,25 @@
 			...Object.fromEntries(
 				Object.entries({
 					// Map Options (reactive)
-					bearing,
+					bearing: requested.bearing,
 					bearingSnap,
-					center,
+					center: requested.center,
 					centerClampedToGround,
-					elevation,
+					elevation: requested.elevation,
 					interactive,
 					maxBounds,
 					maxPitch,
 					maxZoom,
 					minPitch,
 					minZoom,
-					pitch,
+					pitch: requested.pitch,
 					pixelRatio,
 					renderWorldCopies,
-					roll,
+					roll: requested.roll,
 					style,
 					transformRequest,
 					transformStyle,
-					zoom,
+					zoom: requested.zoom,
 					zoomSnap,
 					zoomSnapOffset,
 					anisotropicFilterPitch,
@@ -310,8 +338,8 @@
 			setMissingStyleImageResolver(map, missingStyleImageResolver);
 		}
 
-		if (padding !== undefined) {
-			map.setPadding(padding);
+		if (requested.padding !== undefined) {
+			map.setPadding(requested.padding);
 		}
 		// Accessor props are not part of MapOptions, so apply their initial values here.
 		if (showTileBoundaries !== undefined) {
@@ -341,6 +369,17 @@
 				return;
 			}
 			const tr = cameraSnapshot(map);
+			view = {
+				center: tr.center.toArray(),
+				zoom: tr.zoom,
+				bearing: tr.bearing,
+				pitch: tr.pitch,
+				roll: tr.roll,
+				elevation: tr.elevation,
+				padding: { ...tr.padding }
+			};
+			output = tr;
+			published = untrack(() => view);
 			if (center) {
 				const _center = maplibregl.LngLat.convert(center);
 				if (_center.lat !== tr.center.lat || _center.lng !== tr.center.lng) {
@@ -405,12 +444,13 @@
 		);
 	}
 	mapEventNames.forEach(registerMapEventListener);
+	$effect(() => resetEventListener(map, 'style.load', onstyleload));
 
 	let firstRun = true;
 
 	let prevClassNames = initialClassName.split(/\s+/).filter(Boolean);
 	$effect(() => {
-		const next = (className ?? '').split(/\s+/).filter(Boolean);
+		const next = clsx(className).split(/\s+/).filter(Boolean);
 		if (!container || firstRun) {
 			prevClassNames = next;
 			return;
@@ -476,13 +516,7 @@
 
 	// Map Options (reactive)
 	$effect(() => {
-		center;
-		zoom;
-		bearing;
-		pitch;
-		roll;
-		elevation;
-		padding;
+		const { center, zoom, bearing, pitch, roll, elevation, padding } = requested;
 		if (!firstRun && map) {
 			const camera = getCamera(map);
 			const tr = getUpdateTransform(camera) ?? cameraSnapshot(map);
