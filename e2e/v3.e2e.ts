@@ -143,3 +143,49 @@ test('construction options and canvas element identity update independently of s
 		)
 		.toEqual([true, true, true, true]);
 });
+
+test('a sibling layer follows a renamed source', async ({ page }) => {
+	await page.getByText('Sibling', { exact: true }).click();
+	const state = () =>
+		page.evaluate(() => {
+			const { map } = window.__v3;
+			return [
+				map.getLayer('sibling')?.source,
+				!!map.getSource('first'),
+				!!map.getSource('second'),
+				map.getLayersOrder()
+			];
+		});
+	const order = ['old', 'last', 'sibling'];
+	await expect.poll(state).toEqual(['first', true, false, order]);
+	await page.getByText('Source', { exact: true }).click();
+	await expect.poll(state).toEqual(['second', false, true, order]);
+	await page.getByText('Source', { exact: true }).click();
+	await expect.poll(state).toEqual(['first', true, false, order]);
+});
+
+test('sibling layer and source unmount together', async ({ page }) => {
+	const state = () =>
+		page.evaluate(() => {
+			const { map } = window.__v3;
+			return [!!map.getLayer('temporary-layer'), !!map.getSource('temporary')];
+		});
+	const toggle = page.getByText('Pair', { exact: true });
+	await toggle.click();
+	await expect.poll(state).toEqual([true, true]);
+	await toggle.click();
+	await expect.poll(state).toEqual([false, false]);
+});
+
+test('renaming keeps order among layers with the same beforeId', async ({ page }) => {
+	const order = () => page.evaluate(() => window.__v3.map.getLayersOrder());
+	await page.getByText('Anchored', { exact: true }).click();
+	await expect.poll(order).toEqual(['old', 'before', 'between', 'last']);
+	await page.getByText('Layer', { exact: true }).click();
+	await expect.poll(order).toEqual(['new', 'after', 'between', 'last']);
+});
+
+test('renaming a source and child together preserves the child position', async ({ page }) => {
+	await page.getByText('Both IDs', { exact: true }).click();
+	await expect.poll(() => page.evaluate(() => window.__v3.map.getLayersOrder())).toEqual(['new', 'last']);
+});

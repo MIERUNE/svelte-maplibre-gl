@@ -33,9 +33,12 @@
 	let secondCanvas = $state<HTMLCanvasElement>();
 	let alternate = $state(false);
 	let sibling = $state(false);
+	let pair = $state(false);
+	let anchored = $state(false);
 	let changed = $state(false);
 	let rename = $state(false);
 	let replaceSource = $state(false);
+	const sourceId = $derived(replaceSource ? 'second' : 'first');
 	let buffer = $state(0);
 	let loads = $state(0);
 	let idle = $state(false);
@@ -50,6 +53,14 @@
 <button onclick={() => (changed = !changed)}>Options</button>
 <button onclick={() => (rename = !rename)}>Layer</button>
 <button onclick={() => (replaceSource = !replaceSource)}>Source</button>
+<button
+	onclick={() => {
+		replaceSource = !replaceSource;
+		rename = !rename;
+	}}>Both IDs</button
+>
+<button onclick={() => (pair = !pair)}>Pair</button>
+<button onclick={() => (anchored = !anchored)}>Anchored</button>
 <button onclick={() => (idle = !idle)}>Idle</button>
 <button onclick={() => (hash = !hash)}>Hash</button>
 <button onclick={() => buffer++}>Buffer</button>
@@ -73,13 +84,21 @@
 			]}
 		/>
 	{/if}
-	<GeoJSONSource lineMetrics={alternate} id={replaceSource ? 'second' : 'first'} {data} {buffer} bind:source>
+	<GeoJSONSource lineMetrics={alternate} id={sourceId} {data} {buffer} bind:source>
 		<CircleLayer id={rename ? 'new' : 'old'} />
 		<FeatureState id={1} state={{ selected: true }} />
 		<QuerySourceFeatures updateOn={idle ? 'idle' : 'render'} />
 	</GeoJSONSource>
-	{#if sibling}<CircleLayer id="sibling" source="first" />{/if}
+	{#if sibling}<CircleLayer id="sibling" source={sourceId} />{/if}
 	<BackgroundLayer id="last" paint={{ 'background-opacity': 0 }} />
+	{#if pair}
+		<GeoJSONSource id="temporary" {data} />
+		<CircleLayer id="temporary-layer" source="temporary" />
+	{/if}
+	{#if anchored}
+		<CircleLayer id={rename ? 'after' : 'before'} source={sourceId} beforeId="last" />
+		<CircleLayer id="between" source={sourceId} beforeId="last" />
+	{/if}
 	<Marker scale={alternate ? 2 : 1} bind:marker lnglat={[0, 0]} color={changed ? 'red' : 'blue'} class={active} />
 	<Popup
 		anchor={alternate ? 'left' : 'right'}

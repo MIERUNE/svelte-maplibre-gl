@@ -1,5 +1,5 @@
 <script lang="ts">
-	import { onDestroy, tick, untrack, type Snippet } from 'svelte';
+	import { getAbortSignal, onDestroy, tick, untrack, type Snippet } from 'svelte';
 	import type * as maplibregl from 'maplibre-gl';
 	import { getMapContext, getSourceContext, prepareLayerContext } from '../contexts.svelte.js';
 	import { resetLayerEventListener } from '../utils.js';
@@ -57,7 +57,7 @@
 
 	const slot = inherited?.nextLayer ?? 0;
 	if (inherited) inherited.nextLayer++;
-	const positionKey = (key: string) => (_id === undefined ? `index:${slot}` : `id:${key}`);
+	const slotKey = `index:${slot}`;
 
 	function createLayerObject(minzoom: number | undefined, maxzoom: number | undefined) {
 		const layer = {
@@ -93,6 +93,18 @@
 		return layer;
 	}
 
+	// A sibling source with a new ID is registered in a mount microtask.
+	// Keep all mutations in effect order and cancel stale work on teardown.
+	function applyLayerEffect(update: (map: maplibregl.Map) => void) {
+		const source = untrack(() => sourceId);
+		if (source && !mapCtx.map?.getSource(source)) {
+			const signal = getAbortSignal();
+			void tick().then(() => mapCtx.waitForStyleLoaded(update, { signal }));
+		} else {
+			mapCtx.applyStyleEffect(update);
+		}
+	}
+
 	let mountedId = untrack(() => id);
 	$effect(() => {
 		const nextId = id;
@@ -102,10 +114,10 @@
 		layerCtx.id = nextId;
 		if (firstRun) return;
 		const next = untrack(() => createLayerObject(minzoom, maxzoom));
-		mapCtx.applyStyleEffect((map) => {
+		applyLayerEffect((map) => {
 			const order = map.getLayersOrder();
 			const index = order.indexOf(mountedId);
-			const anchor = untrack(() => beforeId) ?? (index >= 0 ? order[index + 1] : undefined);
+			const anchor = index >= 0 ? order[index + 1] : untrack(() => beforeId);
 			mapCtx.removeLayer(mountedId);
 			mapCtx.addLayer(next, anchor);
 			mountedId = nextId;
@@ -137,8 +149,10 @@
 		if (!firstRun) return;
 		firstRun = false;
 		mountedId = id;
-		const anchor = inherited?.positions.get(positionKey(id));
-		inherited?.positions.delete(positionKey(id));
+		// A source remount can change both IDs. Fall back to the child's markup position.
+		const anchor = inherited?.positions.get(`id:${id}`) ?? inherited?.positions.get(slotKey);
+		inherited?.positions.delete(`id:${id}`);
+		inherited?.positions.delete(slotKey);
 		mapCtx.addLayer(
 			createLayerObject(minzoom, maxzoom),
 			beforeId ?? (anchor && mapCtx.map?.getLayer(anchor) ? anchor : undefined)
@@ -163,7 +177,7 @@
 	$effect(() => {
 		const nextPaint = $state.snapshot(paint) ?? {};
 		if (!firstRun) {
-			mapCtx.applyStyleEffect((map) => {
+			applyLayerEffect((map) => {
 				// eslint-disable-next-line svelte/prefer-svelte-reactivity
 				const keysRemoved = new Set(Object.keys(prevPaint));
 				for (const [key, value] of Object.entries(nextPaint)) {
@@ -184,7 +198,7 @@
 	$effect(() => {
 		const nextLayout = $state.snapshot(layout) ?? {};
 		if (!firstRun) {
-			mapCtx.applyStyleEffect((map) => {
+			applyLayerEffect((map) => {
 				// eslint-disable-next-line svelte/prefer-svelte-reactivity
 				const keysRemoved = new Set(Object.keys(prevLayout));
 				for (const [key, value] of Object.entries(nextLayout)) {
@@ -205,7 +219,7 @@
 		minzoom;
 		maxzoom;
 		if (!firstRun) {
-			mapCtx.applyStyleEffect((map) => {
+			applyLayerEffect((map) => {
 				setLayerZoomRange(map, minzoom, maxzoom);
 			});
 		}
@@ -214,7 +228,7 @@
 	$effect(() => {
 		const nextFilter = $state.snapshot(filter) as maplibregl.FilterSpecification;
 		if (!firstRun) {
-			mapCtx.applyStyleEffect((map) => map.setFilter(id, nextFilter));
+			applyLayerEffect((map) => map.setFilter(id, nextFilter));
 		}
 	});
 
@@ -222,7 +236,7 @@
 		const anchor = beforeId;
 		if (firstRun) return;
 		// Renaming already preserves the current position. Only move on a new anchor.
-		mapCtx.applyStyleEffect((map) => map.moveLayer(mountedId, anchor));
+		applyLayerEffect((map) => map.moveLayer(mountedId, anchor));
 	});
 
 	onDestroy(() => {
@@ -236,10 +250,14 @@
 				.slice(order.indexOf(mountedId) + 1)
 				.find((key) => map.getLayer(key)?.source !== inherited.id);
 			if (anchor) {
-				const key = positionKey(mountedId);
+				const key = `id:${mountedId}`;
 				inherited.positions.set(key, anchor);
+				inherited.positions.set(slotKey, anchor);
 				// A replacement reads the anchor in its addLayer microtask. Discard unused entries.
-				void tick().then(() => inherited.positions.delete(key));
+				void tick().then(() => {
+					inherited.positions.delete(key);
+					inherited.positions.delete(slotKey);
+				});
 			}
 		}
 		mapCtx.removeLayer(mountedId);
