@@ -54,7 +54,7 @@
 </script>
 
 {#if !hasGivenControl}
-	<div bind:this={el} class={`maplibregl-ctrl ${className}`} class:maplibregl-ctrl-group={group}>
+	<div bind:this={el} class={`maplibregl-ctrl ${group ? 'maplibregl-ctrl-group' : ''} ${className ?? ''}`}>
 		{@render children?.()}
 	</div>
 {/if}

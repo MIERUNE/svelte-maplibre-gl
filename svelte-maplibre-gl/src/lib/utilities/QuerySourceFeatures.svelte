@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { trackRender } from './render.js';
 	import { onDestroy, type Snippet } from 'svelte';
 	import type * as maplibregl from 'maplibre-gl';
 	import { getMapContext, getSourceContext } from '../contexts.svelte.js';
@@ -18,23 +19,11 @@
 	let published: readonly maplibregl.MapGeoJSONFeature[] = [];
 	// The last raw query result, to skip deduplicating and sorting while the map moves.
 	let lastQueried: maplibregl.MapGeoJSONFeature[] = [];
-	let trigger = $state(0);
 	let map = $derived(givenMap || getMapContext().map);
 	let source = $derived(givenSource || getSourceContext().id);
 
 	$effect(() => {
-		map?.on('render', update);
-		return () => {
-			map?.off('render', update);
-		};
-	});
-
-	function update() {
-		trigger++;
-	}
-
-	$effect(() => {
-		trigger;
+		if (map) trackRender(map);
 		if (!map || !source) {
 			lastQueried = [];
 			publish([]);

@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { trackRender } from './render.js';
 	import { onDestroy, type Snippet } from 'svelte';
 	import type * as maplibregl from 'maplibre-gl';
 	import { getLayerContext, getMapContext } from '../contexts.svelte.js';
@@ -13,22 +14,10 @@
 	let { map: givenMap, geometry, features = $bindable([]), children, layers, ...options }: Props = $props();
 
 	features = [];
-	let trigger = $state(0);
 	let map = $derived(givenMap || getMapContext().map);
 
 	$effect(() => {
-		map?.on('render', update);
-		return () => {
-			map?.off('render', update);
-		};
-	});
-
-	function update() {
-		trigger++;
-	}
-
-	$effect(() => {
-		trigger;
+		if (map) trackRender(map);
 		if (!map) {
 			features = [];
 			return;

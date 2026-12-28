@@ -18,4 +18,8 @@ come from your data and you want to load them on demand, pass `missingStyleImage
 to `MapLibre` (MapLibre GL JS 6.0+). The callback receives the missing ID. Use `bind:map`
 and call `map.addImage(id, image)` before the callback or its promise completes.
 
+Use `bind:loading` to track outstanding requests for the current set of URLs. Changing
+a URL while it loads discards the earlier result. Loaded images are restored after a
+style rebuild without fetching them again.
+
 <CodeBlock content={demoRaw} {shiki} />

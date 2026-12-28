@@ -50,9 +50,12 @@
 			"default": "./dist/vite.js"
 		}
 	},
+	"dependencies": {
+		"clsx": "^2.1.1"
+	},
 	"peerDependencies": {
 		"maplibre-gl": "^5.19.0 || ^6.0.0",
-		"svelte": ">=5.0.0"
+		"svelte": ">=5.40.0"
 	},
 	"devDependencies": {
 		"@sveltejs/kit": "catalog:",

@@ -134,25 +134,20 @@
 	$effect(() => {
 		const nextPaint = $state.snapshot(paint) ?? {};
 		if (!firstRun) {
-			const abortController = new AbortController();
-			mapCtx.waitForStyleLoaded(
-				(map) => {
-					// eslint-disable-next-line svelte/prefer-svelte-reactivity
-					const keysRemoved = new Set(Object.keys(prevPaint));
-					for (const [key, value] of Object.entries(nextPaint)) {
-						keysRemoved.delete(key);
-						if (prevPaint[key] !== value) {
-							map.setPaintProperty(id, key as keyof maplibregl.AllPaintProperties, value);
-						}
+			mapCtx.applyStyleEffect((map) => {
+				// eslint-disable-next-line svelte/prefer-svelte-reactivity
+				const keysRemoved = new Set(Object.keys(prevPaint));
+				for (const [key, value] of Object.entries(nextPaint)) {
+					keysRemoved.delete(key);
+					if (prevPaint[key] !== value) {
+						map.setPaintProperty(id, key as keyof maplibregl.AllPaintProperties, value);
 					}
-					for (const key of keysRemoved) {
-						map.setPaintProperty(id, key as keyof maplibregl.AllPaintProperties, undefined);
-					}
-					prevPaint = nextPaint;
-				},
-				{ signal: abortController.signal }
-			);
-			return () => abortController.abort();
+				}
+				for (const key of keysRemoved) {
+					map.setPaintProperty(id, key as keyof maplibregl.AllPaintProperties, undefined);
+				}
+				prevPaint = nextPaint;
+			});
 		}
 	});
 
@@ -160,25 +155,20 @@
 	$effect(() => {
 		const nextLayout = $state.snapshot(layout) ?? {};
 		if (!firstRun) {
-			const abortController = new AbortController();
-			mapCtx.waitForStyleLoaded(
-				(map) => {
-					// eslint-disable-next-line svelte/prefer-svelte-reactivity
-					const keysRemoved = new Set(Object.keys(prevLayout));
-					for (const [key, value] of Object.entries(nextLayout)) {
-						keysRemoved.delete(key);
-						if (prevLayout[key] !== value) {
-							map.setLayoutProperty(id, key as keyof maplibregl.AllLayoutProperties, value);
-						}
+			mapCtx.applyStyleEffect((map) => {
+				// eslint-disable-next-line svelte/prefer-svelte-reactivity
+				const keysRemoved = new Set(Object.keys(prevLayout));
+				for (const [key, value] of Object.entries(nextLayout)) {
+					keysRemoved.delete(key);
+					if (prevLayout[key] !== value) {
+						map.setLayoutProperty(id, key as keyof maplibregl.AllLayoutProperties, value);
 					}
-					for (const key of keysRemoved) {
-						map.setLayoutProperty(id, key as keyof maplibregl.AllLayoutProperties, undefined);
-					}
-					prevLayout = nextLayout;
-				},
-				{ signal: abortController.signal }
-			);
-			return () => abortController.abort();
+				}
+				for (const key of keysRemoved) {
+					map.setLayoutProperty(id, key as keyof maplibregl.AllLayoutProperties, undefined);
+				}
+				prevLayout = nextLayout;
+			});
 		}
 	});
 
@@ -195,9 +185,7 @@
 	$effect(() => {
 		const nextFilter = $state.snapshot(filter) as maplibregl.FilterSpecification;
 		if (!firstRun) {
-			const abortController = new AbortController();
-			mapCtx.waitForStyleLoaded((map) => map.setFilter(id, nextFilter), { signal: abortController.signal });
-			return () => abortController.abort();
+			mapCtx.applyStyleEffect((map) => map.setFilter(id, nextFilter));
 		}
 	});
 

@@ -1,5 +1,6 @@
 <script lang="ts">
 	import 'svelte-maplibre-gl/vite'; // Required only for GL JS v6+
+	import { onAnimationFrame } from 'svelte';
 	import { MapLibre, CanvasSource, GlobeControl, RasterLayer } from 'svelte-maplibre-gl';
 	import { Circle } from './Circle.js';
 
@@ -19,18 +20,13 @@
 		circles.push(new Circle(x, y, dx, dy, RADIUS, color));
 	}
 
-	function frame() {
-		if (ctx && animate) {
-			ctx.clearRect(0, 0, SIZE, SIZE);
-			for (const circle of circles) {
-				circle.update(ctx);
-			}
-		}
-		requestAnimationFrame(frame);
-	}
-
 	$effect(() => {
-		requestAnimationFrame(frame);
+		const context = ctx;
+		if (!context || !animate) return;
+		onAnimationFrame(() => {
+			context.clearRect(0, 0, SIZE, SIZE);
+			for (const circle of circles) circle.update(context);
+		});
 	});
 </script>
 

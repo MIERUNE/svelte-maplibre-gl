@@ -22,12 +22,6 @@
 	let point = $state({ x: 100, y: 100 });
 
 	const ZERO_PADDING = { top: 0, bottom: 0, left: 0, right: 0 };
-
-	export const ro = (node: Element) => {
-		const ro = new ResizeObserver(([entry]) => (width = entry.contentRect.width));
-		ro.observe(node);
-		return { destroy: () => ro.disconnect() };
-	};
 </script>
 
 <div class="mb-3 flex items-center justify-between">
@@ -47,7 +41,7 @@
 
 <div
 	class="relative flex h-[55vh] min-h-75 flex-row-reverse"
-	use:ro
+	bind:clientWidth={width}
 	role="application"
 	onmousemove={(ev) => (point = { x: ev.offsetX, y: ev.offsetY })}
 >
