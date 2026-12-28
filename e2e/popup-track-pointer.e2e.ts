@@ -1,28 +1,24 @@
-import { expect, test } from '@playwright/test';
+import { expect, test, type Page } from '@playwright/test';
+
+async function stopTracking(page: Page) {
+	await page.goto('/test/popup-track-pointer/');
+	await expect(page.locator('.maplibregl-canvas-container')).toHaveClass(/maplibregl-track-pointer/);
+	await expect(page.locator('.maplibregl-popup')).toHaveClass(/maplibregl-popup-track-pointer/);
+	await page.getByRole('button', { name: 'Stop tracking' }).click();
+	await expect(page.locator('.maplibregl-canvas-container')).not.toHaveClass(/maplibregl-track-pointer/);
+	await expect(page.locator('.maplibregl-popup')).not.toHaveClass(/maplibregl-popup-track-pointer/);
+}
 
 test('popup leaves pointer tracking when trackPointer becomes false', async ({ page }) => {
 	const errors: string[] = [];
 	page.on('pageerror', (err) => errors.push(err.message.split('\n')[0]));
 
-	await page.goto('/test/popup-track-pointer/');
-	await page.waitForFunction(() => (window as unknown as { __setTrackPointer?: unknown }).__setTrackPointer);
-	await expect(page.locator('.maplibregl-canvas-container')).toHaveClass(/maplibregl-track-pointer/);
-	await expect(page.locator('.maplibregl-popup')).toHaveClass(/maplibregl-popup-track-pointer/);
-
-	await page.evaluate(() => {
-		(window as unknown as { __setTrackPointer: (next: boolean) => void }).__setTrackPointer(false);
-	});
-
-	await expect(page.locator('.maplibregl-canvas-container')).not.toHaveClass(/maplibregl-track-pointer/);
-	await expect(page.locator('.maplibregl-popup')).not.toHaveClass(/maplibregl-popup-track-pointer/);
+	await stopTracking(page);
 	expect(errors).toEqual([]);
 });
 
 test('closing and reopening a popup keeps its open binding in sync', async ({ page }) => {
-	await page.goto('/test/popup-track-pointer/');
-	await page.evaluate(() =>
-		(window as unknown as { __setTrackPointer: (next: boolean) => void }).__setTrackPointer(false)
-	);
+	await stopTracking(page);
 	const popup = page.locator('.maplibregl-popup');
 	for (const target of [page.locator('.maplibregl-popup-close-button'), page.locator('.maplibregl-canvas')]) {
 		await target.click({ position: { x: 5, y: 5 } });
