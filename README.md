@@ -20,6 +20,8 @@ License: MIT or Apache 2.0
 
 ## Installation
 
+`svelte-maplibre-gl` and its extensions require Svelte 5.40.0 or later.
+
 ```bash
 npm install --save-dev svelte-maplibre-gl
 ```

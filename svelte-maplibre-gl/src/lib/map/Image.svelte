@@ -60,7 +60,6 @@
 				srcImage,
 				untrack(() => options)
 			);
-			firstRun = true;
 		} else {
 			mapCtx.map.updateImage(id, srcImage);
 		}

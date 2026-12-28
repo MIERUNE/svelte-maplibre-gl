@@ -1,6 +1,6 @@
 <script lang="ts">
 	import 'svelte-maplibre-gl/vite'; // Required only for GL JS v6+
-	import { onMount } from 'svelte';
+	import { onAnimationFrame } from 'svelte';
 	import { MapLibre, FillExtrusionLayer } from 'svelte-maplibre-gl';
 	import { DeckGLOverlay } from '@svelte-maplibre-gl/deckgl';
 	import { ArcLayer } from '@deck.gl/layers';
@@ -8,19 +8,15 @@
 	const NUM = 30;
 	let data: { source: [number, number]; target: [number, number] }[] = $state([]);
 
-	onMount(() => {
-		let handle = requestAnimationFrame(function updateFrame(t) {
-			data = Array.from({ length: NUM }, (_, i) => {
-				const O = (2 * Math.PI) / NUM;
-				const r = (1.3 + Math.sin(t / 510 + i * O)) * 0.002;
-				return {
-					source: [139.7672, 35.6812],
-					target: [139.7672 + Math.cos(t / 730 + i * O) * r, 35.6812 + Math.sin(t / 730 + i * O) * r]
-				};
-			});
-			handle = requestAnimationFrame(updateFrame);
+	onAnimationFrame((t) => {
+		data = Array.from({ length: NUM }, (_, i) => {
+			const O = (2 * Math.PI) / NUM;
+			const r = (1.3 + Math.sin(t / 510 + i * O)) * 0.002;
+			return {
+				source: [139.7672, 35.6812],
+				target: [139.7672 + Math.cos(t / 730 + i * O) * r, 35.6812 + Math.sin(t / 730 + i * O) * r]
+			};
 		});
-		return () => cancelAnimationFrame(handle);
 	});
 </script>
 

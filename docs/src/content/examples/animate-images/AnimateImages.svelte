@@ -1,16 +1,13 @@
 <script lang="ts">
 	import 'svelte-maplibre-gl/vite'; // Required only for GL JS v6+
+	import { onAnimationFrame } from 'svelte';
 	import { MapLibre, ImageSource, GlobeControl, RasterLayer } from 'svelte-maplibre-gl';
 
 	const FRAME_COUNT = 5;
 	let frame = $state(0);
 
-	$effect(() => {
-		function update() {
-			frame = Math.round((performance.now() / 1000) * 5) % FRAME_COUNT;
-			requestAnimationFrame(update);
-		}
-		requestAnimationFrame(update);
+	onAnimationFrame((time) => {
+		frame = Math.round((time / 1000) * 5) % FRAME_COUNT;
 	});
 </script>
 

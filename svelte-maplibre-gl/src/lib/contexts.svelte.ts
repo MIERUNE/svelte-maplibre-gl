@@ -10,13 +10,11 @@ import type {
 	StyleSpecification,
 	TerrainSpecification
 } from 'maplibre-gl';
-import { getContext, setContext, untrack } from 'svelte';
+import { createContext, getAbortSignal, getContext, setContext, untrack } from 'svelte';
 import { mergeUserLayers } from './layer-order.js';
 import { SvelteSet } from 'svelte/reactivity';
 
-const MAP_CONTEXT_KEY = Symbol('MapLibre map context');
-const SOURCE_CONTEXT_KEY = Symbol('MapLibre source context');
-const LAYER_CONTEXT_KEY = Symbol('MapLibre layer context');
+// Marker context is optional. Early versions of createContext have no presence check.
 const MARKER_CONTEXT_KEY = Symbol('MapLibre marker context');
 
 // https://svelte.dev/docs/svelte/$state#Classes
@@ -111,7 +109,7 @@ class MapContext {
 			return;
 		}
 
-		if (this.map.style._loaded) {
+		if (this.map.style?._loaded) {
 			// style is already loaded
 			func(this.map);
 			return;
@@ -124,6 +122,11 @@ class MapContext {
 		signal?.addEventListener('abort', () => {
 			this._pending = this._pending.filter((f) => f !== func);
 		});
+	}
+
+	/** Only the latest effect should run once the style becomes writable. */
+	applyStyleEffect(func: (map: maplibregl.Map) => void) {
+		this.waitForStyleLoaded(func, { signal: getAbortSignal() });
 	}
 
 	private _onstyledata(ev: maplibregl.MapStyleDataEvent) {
@@ -140,7 +143,8 @@ class MapContext {
 	setStyle(
 		style: string | StyleSpecification | null,
 		globalState?: Record<string, unknown>,
-		transformStyle?: maplibregl.TransformStyleFunction
+		transformStyle?: maplibregl.TransformStyleFunction,
+		signal?: AbortSignal
 	) {
 		const { userSources: addedSources } = this;
 		if (!style) {
@@ -153,6 +157,8 @@ class MapContext {
 			...(globalState && { globalState }),
 			// Preserves user styles when the base style changes
 			transformStyle: ((previous, baseStyle) => {
+				// Older MapLibre releases can finish a URL diff after a newer style was applied.
+				if (signal?.aborted && previous) return previous;
 				const next = transformStyle?.(previous, baseStyle) ?? baseStyle;
 				this.baseLight = next.light;
 				this.baseProjection = next.projection;
@@ -192,50 +198,30 @@ class MapContext {
 	}
 }
 
-export function prepareMapContext(): MapContext {
-	const mapCtx = new MapContext();
-	setContext(MAP_CONTEXT_KEY, mapCtx);
-	return mapCtx;
+export const [getMapContext, setMapContext] = createContext<MapContext>();
+
+export function prepareMapContext() {
+	return setMapContext(new MapContext());
 }
 
-export function getMapContext(): MapContext {
-	const mapCtx = getContext<MapContext>(MAP_CONTEXT_KEY);
-	if (!mapCtx) throw new Error('Map context not found');
-	return mapCtx;
-}
-
-// https://svelte.dev/docs/svelte/$state#Classes
 class SourceContext {
-	/** sourceId */
-	id: string = $state('');
+	id = $state('');
 }
 
-export function prepareSourceContext(): SourceContext {
-	const sourceCtx = new SourceContext();
-	setContext(SOURCE_CONTEXT_KEY, sourceCtx);
-	return sourceCtx;
-}
+export const [getSourceContext, setSourceContext] = createContext<SourceContext>();
 
-export function getSourceContext(): SourceContext {
-	const sourceCtx = getContext<SourceContext>(SOURCE_CONTEXT_KEY);
-	if (!sourceCtx || !sourceCtx.id) throw new Error('Source context not found');
-	return sourceCtx;
+export function prepareSourceContext() {
+	return setSourceContext(new SourceContext());
 }
 
 class LayerContext {
-	id: string = $state('');
+	id = $state('');
 }
 
-export function prepareLayerContext(): LayerContext {
-	const layerCtx = new LayerContext();
-	setContext(LAYER_CONTEXT_KEY, layerCtx);
-	return layerCtx;
-}
+export const [getLayerContext, setLayerContext] = createContext<LayerContext>();
 
-export function getLayerContext(): LayerContext | null {
-	const layerCtx = getContext<LayerContext>(LAYER_CONTEXT_KEY);
-	if (!layerCtx || !layerCtx.id) throw new Error('Layer context not found');
-	return layerCtx;
+export function prepareLayerContext() {
+	return setLayerContext(new LayerContext());
 }
 
 class MarkerContext {

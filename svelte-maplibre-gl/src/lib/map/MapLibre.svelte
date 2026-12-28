@@ -1,7 +1,7 @@
 <script lang="ts">
 	// https://maplibre.org/maplibre-gl-js/docs/API/classes/Map/
 
-	import { onDestroy, untrack, type Snippet } from 'svelte';
+	import { getAbortSignal, onDestroy, untrack, type Snippet } from 'svelte';
 	import * as maplibregl from 'maplibre-gl';
 	import { prepareMapContext } from '../contexts.svelte.js';
 	import {
@@ -395,11 +395,7 @@
 		}
 
 		const entries = Object.entries($state.snapshot(globalState));
-		const abortController = new AbortController();
-
-		mapCtx.waitForStyleLoaded((map) => syncGlobalState(map, entries), { signal: abortController.signal });
-
-		return () => abortController.abort();
+		mapCtx.applyStyleEffect((map) => syncGlobalState(map, entries));
 	});
 
 	// Events
@@ -613,7 +609,7 @@
 		style;
 		if (!firstRun) {
 			const { state, transform } = untrack(() => ({ state: $state.snapshot(globalState), transform: transformStyle }));
-			mapCtx.setStyle(style, state, transform);
+			mapCtx.setStyle(style, state, transform, getAbortSignal());
 		}
 	});
 	$effect(() => {

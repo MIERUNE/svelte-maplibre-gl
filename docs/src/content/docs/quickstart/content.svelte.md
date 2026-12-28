@@ -14,6 +14,8 @@ description: Get started with svelte-maplibre-gl in just a few minutes.
 
 ## 1. Launch a SvelteKit Project
 
+`svelte-maplibre-gl` and its extensions require Svelte 5.40.0 or later.
+
 Create a new SvelteKit project using the official [Svelte CLI](https://svelte.dev/docs/kit/creating-a-project).
 
 ```bash
