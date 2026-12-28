@@ -11,6 +11,8 @@ export { default as Light } from './map/Light.svelte';
 export { default as Projection } from './map/Projection.svelte';
 export { default as Terrain } from './map/Terrain.svelte';
 export { default as Image } from './map/Image.svelte';
+export { default as Glyphs } from './map/Glyphs.svelte';
+export { default as FontFaces } from './map/FontFaces.svelte';
 export { default as Sprite } from './map/Sprite.svelte';
 
 // sources

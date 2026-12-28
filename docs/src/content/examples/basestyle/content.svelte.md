@@ -19,4 +19,14 @@ MapLibre GL JS 6.16+ also applies the callback to the initial style.
 To listen for `style.load`, define `const events = { 'onstyle.load': handleStyleLoad }`
 and spread it onto the component with `<MapLibre {style} {...events}>`.
 
+To override the base style's fonts, add `<Glyphs url={glyphsUrl} />` or
+`<FontFaces value={fontFaces} />` inside `MapLibre`. Both components are exported by
+`svelte-maplibre-gl`. Use a URL template containing `{fontstack}` and `{range}` for
+`glyphsUrl`. For `fontFaces`, pass the style's
+[font-faces](https://maplibre.org/maplibre-style-spec/root/#font-faces) object.
+`FontFaces` requires a MapLibre version with `setFontFaces()`.
+
+Overrides follow changes to the base style. Removing a component restores the current
+base style's setting.
+
 <CodeBlock content={demoRaw} {shiki} />

@@ -1,11 +1,12 @@
 <script lang="ts">
 	import 'svelte-maplibre-gl/vite';
 	import type { Map, StyleSpecification, TransformStyleFunction } from 'maplibre-gl';
-	import { BackgroundLayer, MapLibre } from 'svelte-maplibre-gl';
+	import { BackgroundLayer, FontFaces, Glyphs, MapLibre } from 'svelte-maplibre-gl';
 
 	function createStyle(color: string): StyleSpecification {
 		return {
 			version: 8,
+			glyphs: `https://example.com/${color === '#ffffff' ? 'first' : 'second'}/{fontstack}/{range}.pbf`,
 			sources: {},
 			layers: [{ id: 'base', type: 'background', paint: { 'background-color': color } }]
 		};
@@ -16,6 +17,9 @@
 	let dragRotate = $state.raw<{ around: 'center'; movement: 'linear' | 'circular' } | { around: 'pointer' }>({
 		around: 'pointer'
 	});
+	let offset = $state<number | undefined>(0.25);
+	let showFonts = $state(true);
+	let font = $state('one');
 	let mounted = $state(true);
 	let touchZoomRotate = $state(true);
 	let styleLoads = $state(0);
@@ -33,10 +37,27 @@
 <button onclick={() => (style = createStyle('#000000'))}>Switch style</button>
 <button onclick={() => (dragRotate = { around: 'center', movement: 'linear' })}>Use linear rotation</button>
 <output data-testid="style-loads">{styleLoads}</output>
+<button onclick={() => (offset = 0.5)}>Change offset</button>
+<button onclick={() => (offset = undefined)}>Clear offset</button>
+<button onclick={() => (font = 'two')}>Change fonts</button>
+<button onclick={() => (showFonts = false)}>Remove fonts</button>
 <button onclick={() => (mounted = !mounted)}>Toggle map</button>
 <button onclick={() => (touchZoomRotate = !touchZoomRotate)}>Toggle touch</button>
 {#if mounted}
-	<MapLibre bind:map {touchZoomRotate} {style} {transformStyle} {dragRotate} {...events} class="h-[200px] w-full">
+	<MapLibre
+		bind:map
+		zoomSnapOffset={offset}
+		{touchZoomRotate}
+		{style}
+		{transformStyle}
+		{dragRotate}
+		{...events}
+		class="h-[200px] w-full"
+	>
+		{#if showFonts}
+			<Glyphs url={`https://example.com/${font}/{fontstack}/{range}.pbf`} />
+			<FontFaces value={{ Demo: `https://example.com/${font}.woff2` }} />
+		{/if}
 		<BackgroundLayer id="overlay" paint={{ 'background-opacity': 0.1 }} />
 	</MapLibre>
 {/if}
