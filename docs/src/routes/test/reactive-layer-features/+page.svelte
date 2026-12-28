@@ -12,6 +12,9 @@
 		]
 	};
 
+	let buffer = $state(0);
+	let beforeId = $state<string>();
+	let layerId = $state('point-layer');
 	let features = $state.raw<MapGeoJSONFeature[]>([]);
 	let map = $state.raw<Map>();
 	let paint = $state<NonNullable<CircleLayerSpecification['paint']>>({ 'circle-radius': 4 });
@@ -40,9 +43,13 @@
 	}}>Reset layer</button
 >
 <button onclick={updateLayer}>Update layer</button>
+<button onclick={() => (buffer = 77)}>Change buffer</button>
+<button onclick={() => (beforeId = 'anchor')}>Move before anchor</button>
+<button onclick={() => (beforeId = undefined)}>Move to top</button>
+<button onclick={() => (layerId = 'renamed')}>Rename layer</button>
 <MapLibre bind:map style="/reactive-layer-style.json" class="h-[200px] w-full" zoom={7} center={[0.25, 0.25]}>
-	<GeoJSONSource id="points" {data} buffer={0}>
-		<CircleLayer id="point-layer" {paint} {layout} filter={filter satisfies FilterSpecification} />
+	<GeoJSONSource id="points" {data} {buffer}>
+		<CircleLayer id={layerId} {beforeId} {paint} {layout} filter={filter satisfies FilterSpecification} />
 		<QuerySourceFeatures bind:features>
 			{#snippet children(feature)}
 				<span data-point>{feature.properties.name}</span>

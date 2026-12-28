@@ -7,5 +7,3 @@
 ---
 
 Require Svelte 5.40.0 or later for the library and its extensions. Upgrade Svelte before updating these packages.
-
-Keep loaded images across style rebuilds and ignore stale image and style requests. Share render listeners across feature queries.

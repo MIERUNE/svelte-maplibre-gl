@@ -4,6 +4,8 @@
 	import { CustomLayer, MapLibre } from 'svelte-maplibre-gl';
 
 	let map: MapLibreMap | undefined = $state();
+	let visible = $state(false);
+	const shared = { render() {} };
 	let beforeId: string | undefined = $state('anchor-a');
 
 	const style = {
@@ -35,6 +37,8 @@
 	});
 </script>
 
+<button onclick={() => (visible = !visible)}>Toggle shared</button>
 <MapLibre bind:map {style} class="h-[200px] w-full" zoom={1} center={{ lng: 0, lat: 0 }}>
 	<CustomLayer id="custom" {implementation} {beforeId} />
+	{#if visible}<CustomLayer implementation={shared} />{/if}
 </MapLibre>

@@ -92,3 +92,45 @@ test('source queries skip unchanged repaints and publish edits with the same ID'
 		)
 		.toBeCloseTo(0.4, 2);
 });
+
+test('queued sources use the latest constructor options', async ({ page }) => {
+	let release!: () => void;
+	const gate = new Promise<void>((resolve) => (release = resolve));
+	await page.route('**/reactive-layer-style.json', async (route) => {
+		await gate;
+		await route.fulfill({ json: style });
+	});
+	try {
+		await page.goto('/test/reactive-layer-features/', { waitUntil: 'domcontentloaded' });
+		await page.waitForFunction(() => (window as unknown as { __map?: Map }).__map);
+		await page.getByText('Change buffer', { exact: true }).click();
+	} finally {
+		release();
+	}
+	await expect
+		.poll(() =>
+			page.evaluate(() => {
+				const map = (window as unknown as { __map: Map }).__map;
+				return map.getSource<GeoJSONSource>('points')?.serialize().buffer;
+			})
+		)
+		.toBe(77);
+});
+
+test('renaming a layer after clearing beforeId preserves its position', async ({ page }) => {
+	await page.route('**/reactive-layer-style.json', (route) =>
+		route.fulfill({ json: { ...style, layers: [{ id: 'anchor', type: 'background' }] } })
+	);
+	await page.goto('/test/reactive-layer-features/');
+	const order = () => page.evaluate(() => (window as unknown as { __map?: Map }).__map?.getLayersOrder());
+	await expect.poll(order).toEqual(['anchor', 'point-layer']);
+	await page.getByText('Move before anchor', { exact: true }).click();
+	await expect.poll(order).toEqual(['point-layer', 'anchor']);
+	await page.getByText('Move to top', { exact: true }).click();
+	await expect.poll(order).toEqual(['anchor', 'point-layer']);
+	await page.evaluate(() => {
+		(window as unknown as { __map: Map }).__map.addLayer({ id: 'extra', type: 'background' });
+	});
+	await page.getByText('Rename layer', { exact: true }).click();
+	await expect.poll(order).toEqual(['anchor', 'renamed', 'extra']);
+});

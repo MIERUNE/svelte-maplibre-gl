@@ -80,7 +80,7 @@
 	// first.
 	queueMicrotask(() => {
 		if (!firstRun) return;
-		mapCtx.addSource(id, $state.snapshot(spec) as Specs);
+		mapCtx.addSource(id, () => $state.snapshot(spec) as Specs);
 		mapCtx.waitForStyleLoaded((map) => {
 			if (destroyed) return;
 			source = map.getSource(id);
