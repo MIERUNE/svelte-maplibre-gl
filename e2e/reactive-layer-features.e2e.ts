@@ -134,3 +134,30 @@ test('renaming a layer after clearing beforeId preserves its position', async ({
 	await page.getByText('Rename layer', { exact: true }).click();
 	await expect.poll(order).toEqual(['anchor', 'renamed', 'extra']);
 });
+
+test('a source removed while the style loads does not block later sources', async ({ page }) => {
+	const errors: string[] = [];
+	page.on('pageerror', (error) => errors.push(error.message));
+	let release!: () => void;
+	const gate = new Promise<void>((resolve) => (release = resolve));
+	await page.route('**/reactive-layer-style.json', async (route) => {
+		await gate;
+		await route.fulfill({ json: style });
+	});
+	try {
+		await page.goto('/test/reactive-layer-features/', { waitUntil: 'domcontentloaded' });
+		await page.waitForFunction(() => (window as unknown as { __map?: Map }).__map);
+		await page.getByText('Remove source', { exact: true }).click();
+	} finally {
+		release();
+	}
+	await expect
+		.poll(() =>
+			page.evaluate(() => {
+				const map = (window as unknown as { __map: Map }).__map;
+				return map.style?._loaded ? Object.keys(map.getStyle().sources) : undefined;
+			})
+		)
+		.toEqual(['points']);
+	expect(errors).toEqual([]);
+});
