@@ -189,3 +189,29 @@ test('renaming a source and child together preserves the child position', async 
 	await page.getByText('Both IDs', { exact: true }).click();
 	await expect.poll(() => page.evaluate(() => window.__v3.map.getLayersOrder())).toEqual(['new', 'last']);
 });
+
+test('remounting a deferred source replaces it and survives later layer removal', async ({ page }) => {
+	const errors: string[] = [];
+	page.on('pageerror', (error) => errors.push(error.message));
+	const state = () =>
+		page.evaluate(() => {
+			const { map } = window.__v3;
+			const source = map.getSource<gl.GeoJSONSource>('temporary');
+			return [!!map.getLayer('temporary-layer'), !!source, source?.serialize().buffer ?? null];
+		});
+	await page.getByText('Pair', { exact: true }).click();
+	await expect.poll(state).toEqual([true, true, 0]);
+	// Unmount only the source while its sibling layer still references it.
+	await page.getByText('Temp source', { exact: true }).click();
+	await expect.poll(state).toEqual([true, true, 0]);
+	// Remount the source with new options before the layer leaves.
+	await page.getByText('Temp source', { exact: true }).click();
+	await expect.poll(state).toEqual([true, true, 33]);
+	// Removing the sibling layer afterwards must not remove the remounted source.
+	await page.getByText('Temp layer', { exact: true }).click();
+	await expect.poll(state).toEqual([false, true, 33]);
+	// Finally unmounting the source removes it cleanly.
+	await page.getByText('Temp source', { exact: true }).click();
+	await expect.poll(state).toEqual([false, false, null]);
+	expect(errors).toEqual([]);
+});

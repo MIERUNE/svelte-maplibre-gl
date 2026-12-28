@@ -58,6 +58,7 @@ class MapContext {
 			this._map?.off('styledata', this._listener);
 			this._listener = undefined;
 		}
+		this.pendingSourceRemovals.clear();
 		this._map = value;
 		if (this._map) {
 			this._listener = this._onstyledata.bind(this);
@@ -87,9 +88,13 @@ class MapContext {
 
 	addSource(id: string, source: SourceSpec | (() => SourceSpec)) {
 		this.userSources.add(id);
+		this.pendingSourceRemovals.delete(id);
 		this.waitForStyleLoaded((map) => {
+			this.pendingSourceRemovals.delete(id);
 			// The spec can change while it waits for the style to become writable.
-			map.addSource(id, typeof source === 'function' ? untrack(source) : source);
+			const next = typeof source === 'function' ? untrack(source) : source;
+			if (map.getSource(id)) this.replaceSource(id, next);
+			else map.addSource(id, next);
 		});
 	}
 

@@ -121,6 +121,9 @@
 			mapCtx.removeLayer(mountedId);
 			mapCtx.addLayer(next, anchor);
 			mountedId = nextId;
+			// The new layer already has these. Diffing against the old ones would unset properties of the old type.
+			prevPaint = next.paint ?? {};
+			prevLayout = next.layout ?? {};
 		});
 	});
 	const defaultMinzoom = 0;
