@@ -13,6 +13,7 @@
 	};
 
 	let buffer = $state(0);
+	let removable = $state.raw<{ data: typeof data } | undefined>({ data });
 	let beforeId = $state<string>();
 	let layerId = $state('point-layer');
 	let features = $state.raw<MapGeoJSONFeature[]>([]);
@@ -44,10 +45,12 @@
 >
 <button onclick={updateLayer}>Update layer</button>
 <button onclick={() => (buffer = 77)}>Change buffer</button>
+<button onclick={() => (removable = undefined)}>Remove source</button>
 <button onclick={() => (beforeId = 'anchor')}>Move before anchor</button>
 <button onclick={() => (beforeId = undefined)}>Move to top</button>
 <button onclick={() => (layerId = 'renamed')}>Rename layer</button>
 <MapLibre bind:map style="/reactive-layer-style.json" class="h-[200px] w-full" zoom={7} center={[0.25, 0.25]}>
+	{#if removable}<GeoJSONSource id="removable" data={removable.data} />{/if}
 	<GeoJSONSource id="points" {data} {buffer}>
 		<CircleLayer id={layerId} {beforeId} {paint} {layout} filter={filter satisfies FilterSpecification} />
 		<QuerySourceFeatures bind:features>

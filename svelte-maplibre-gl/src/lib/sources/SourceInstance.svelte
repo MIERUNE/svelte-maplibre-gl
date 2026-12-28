@@ -56,10 +56,16 @@
 	});
 	const canvas = $derived(spec.type === 'canvas' ? spec.canvas : undefined);
 
+	// The spec to add once the style is writable. Props may be unreadable by then if this unmounts first.
+	let queuedSpec: Specs | undefined;
+
 	$effect(() => {
 		constructionKey;
 		canvas;
-		if (firstRun) return;
+		if (firstRun) {
+			if (queuedSpec) queuedSpec = untrack(() => $state.snapshot(spec) as Specs);
+			return;
+		}
 		mapCtx.applyStyleEffect((map) =>
 			untrack(() => {
 				if (destroyed || !map.getSource(id)) return;
@@ -80,8 +86,10 @@
 	// first.
 	queueMicrotask(() => {
 		if (!firstRun) return;
-		mapCtx.addSource(id, () => $state.snapshot(spec) as Specs);
+		queuedSpec = $state.snapshot(spec) as Specs;
+		mapCtx.addSource(id, () => queuedSpec!);
 		mapCtx.waitForStyleLoaded((map) => {
+			queuedSpec = undefined;
 			if (destroyed) return;
 			source = map.getSource(id);
 			firstRun = false;

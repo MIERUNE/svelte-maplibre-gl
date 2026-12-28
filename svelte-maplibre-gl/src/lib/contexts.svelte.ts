@@ -83,7 +83,7 @@ class MapContext {
 	addSource(id: string, source: SourceSpec | (() => SourceSpec)) {
 		this.userSources.add(id);
 		this.waitForStyleLoaded((map) => {
-			// A queued component can receive new props before the style is writable.
+			// The spec can change while it waits for the style to become writable.
 			map.addSource(id, typeof source === 'function' ? untrack(source) : source);
 		});
 	}
