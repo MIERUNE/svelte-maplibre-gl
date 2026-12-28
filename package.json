@@ -41,6 +41,7 @@
 		"eslint": "^10.16.0",
 		"eslint-config-prettier": "^10.1.8",
 		"eslint-plugin-svelte": "^3.17.1",
+		"fast-check": "^4.11.1",
 		"fast-png": "^8.0.0",
 		"globals": "^17.6.0",
 		"maplibre-gl": "catalog:",

@@ -146,3 +146,20 @@ export function reuseFeatures<T extends maplibregl.MapGeoJSONFeature>(
 	}
 	return unchanged ? previous : next;
 }
+
+export function featureKey(feature: maplibregl.MapGeoJSONFeature, index: number) {
+	return feature.id === undefined ? `index:${index}` : `id:${typeof feature.id}:${feature.id}`;
+}
+
+/** Keep the first occurrence of each ID and every feature without an ID. */
+export function prepareSourceFeatures(queried: readonly maplibregl.MapGeoJSONFeature[]) {
+	const ids = new Set<number | string>();
+	return queried
+		.filter(({ id }) => {
+			if (id === undefined) return true;
+			if (ids.has(id)) return false;
+			ids.add(id);
+			return true;
+		})
+		.sort(compareFeatureIds);
+}

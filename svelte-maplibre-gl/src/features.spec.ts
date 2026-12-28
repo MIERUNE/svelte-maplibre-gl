@@ -1,3 +1,4 @@
+import fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
 import type { MapGeoJSONFeature } from 'maplibre-gl';
 import { compareFeatureIds, isSameFeature, isSameFeatureList, reuseFeatures } from './lib/utilities/features';
@@ -147,6 +148,30 @@ function encodedFeatureClass(version: 5 | 6) {
 
 describe('encoded geometry', () => {
 	for (const version of [5, 6] as const) {
+		it(`compares lazy points by their current coordinates after edits (MapLibre ${version})`, () => {
+			const { create } = encodedFeatureClass(version);
+			const position = fc.tuple(fc.integer({ min: -180, max: 180 }), fc.integer({ min: -90, max: 90 }));
+			const edit = fc.constantFrom('lazy', 'read', 'mutate', 'replace');
+			fc.assert(
+				fc.property(position, position, edit, edit, (original, updated, left, right) => {
+					const pbf = {};
+					const point = (action: typeof left) => {
+						const feature = create(pbf, 10, original);
+						if (action === 'read') void feature.geometry;
+						if (action === 'replace') feature.geometry = { type: 'Point', coordinates: [...updated] };
+						if (action === 'mutate' && feature.geometry.type === 'Point') feature.geometry.coordinates[0] = updated[0];
+						return feature;
+					};
+					const a = point(left);
+					const b = point(right);
+					// Compare before reading geometry, since reading it populates MapLibre's cache.
+					const same = isSameFeature(a, b);
+					if (same) expect(a.geometry).toStrictEqual(b.geometry);
+					else expect(a.geometry).not.toStrictEqual(b.geometry);
+				})
+			);
+		});
+
 		it(`compares undecoded geometry by the encoded data (MapLibre ${version})`, () => {
 			const { FakeGeoJSONFeature, create } = encodedFeatureClass(version);
 			const pbf = {};
