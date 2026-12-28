@@ -33,7 +33,9 @@
 	let secondCanvas = $state<HTMLCanvasElement>();
 	let alternate = $state(false);
 	let sibling = $state(false);
-	let pair = $state(false);
+	let pairSource = $state(false);
+	let pairLayer = $state(false);
+	let tempBuffer = $state(0);
 	let anchored = $state(false);
 	let changed = $state(false);
 	let rename = $state(false);
@@ -59,7 +61,20 @@
 		rename = !rename;
 	}}>Both IDs</button
 >
-<button onclick={() => (pair = !pair)}>Pair</button>
+<button
+	onclick={() => {
+		const next = !(pairSource && pairLayer);
+		pairSource = next;
+		pairLayer = next;
+	}}>Pair</button
+>
+<button
+	onclick={() => {
+		if (!pairSource) tempBuffer += 33;
+		pairSource = !pairSource;
+	}}>Temp source</button
+>
+<button onclick={() => (pairLayer = !pairLayer)}>Temp layer</button>
 <button onclick={() => (anchored = !anchored)}>Anchored</button>
 <button onclick={() => (idle = !idle)}>Idle</button>
 <button onclick={() => (hash = !hash)}>Hash</button>
@@ -91,8 +106,10 @@
 	</GeoJSONSource>
 	{#if sibling}<CircleLayer id="sibling" source={sourceId} />{/if}
 	<BackgroundLayer id="last" paint={{ 'background-opacity': 0 }} />
-	{#if pair}
-		<GeoJSONSource id="temporary" {data} />
+	{#if pairSource}
+		<GeoJSONSource id="temporary" {data} buffer={tempBuffer} />
+	{/if}
+	{#if pairLayer}
 		<CircleLayer id="temporary-layer" source="temporary" />
 	{/if}
 	{#if anchored}
