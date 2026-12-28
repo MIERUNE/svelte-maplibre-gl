@@ -30,6 +30,8 @@ class MapContext {
 	userLayers = new SvelteSet<string>();
 	/** Names of sources dynamically added */
 	userSources = new SvelteSet<string>();
+	// Sibling layers can outlive their source component during the same update.
+	private readonly pendingSourceRemovals = new Set<string>();
 	/** Terrain specification of the current base style */
 	baseTerrain?: TerrainSpecification | undefined;
 	/** Sky specification set by user */
@@ -74,8 +76,11 @@ class MapContext {
 		if (!this.map) throw new Error('Map is not initialized');
 		this.userLayers.delete(id);
 		this.waitForStyleLoaded((map) => {
-			if (map.getLayer(id)) {
+			const layer = map.getLayer(id);
+			if (layer) {
+				const source = layer.source;
 				map.removeLayer(id);
+				if (source && this.pendingSourceRemovals.has(source)) this.tryRemoveSource(map, source);
 			}
 		});
 	}
@@ -111,11 +116,16 @@ class MapContext {
 
 	removeSource(id: string) {
 		this.userSources.delete(id);
-		this.waitForStyleLoaded((map) => {
-			if (map.getSource(id)) {
-				map.removeSource(id);
-			}
-		});
+		this.waitForStyleLoaded((map) => this.tryRemoveSource(map, id));
+	}
+
+	private tryRemoveSource(map: maplibregl.Map, id: string) {
+		if (map.getLayersOrder().some((key) => map.getLayer(key)?.source === id)) {
+			this.pendingSourceRemovals.add(id);
+			return;
+		}
+		this.pendingSourceRemovals.delete(id);
+		if (map.getSource(id)) map.removeSource(id);
 	}
 
 	/**
