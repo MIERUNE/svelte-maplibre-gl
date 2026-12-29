@@ -22,4 +22,9 @@ With MapLibre GL JS 6.23+, `zoomSnap={1}` and `zoomSnapOffset={0.5}` snap zoom l
 0.5, 1.5, 2.5 and so on. You can change the offset while the map is mounted.
 Setting it back to `undefined` restores the default offset of 0.
 
+With MapLibre GL JS 5.20+ or 6.x, pass `boxZoom={{ boxZoomEnd }}` to handle Shift-drag
+selections yourself. The callback receives the map, start and end points in pixels, and the
+original mouse event. You can replace it while the map is mounted. Use `boxZoom={true}`
+to restore the default zoom or `boxZoom={false}` to disable the gesture.
+
 <CodeBlock content={demoRaw} {shiki} />

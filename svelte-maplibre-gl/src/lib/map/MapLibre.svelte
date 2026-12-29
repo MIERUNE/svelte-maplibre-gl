@@ -12,6 +12,7 @@
 		getUpdateTransform,
 		cameraSnapshot,
 		resetEventListener,
+		setBoxZoomEnd,
 		setMissingStyleImageResolver,
 		type MissingStyleImageResolver,
 		setTransformCameraUpdate,
@@ -666,6 +667,9 @@
 	});
 
 	// Map Options (Map properties)
+	$effect(() => {
+		if (map) setBoxZoomEnd(map, boxZoom);
+	});
 	$effect(() => {
 		if (boxZoom !== undefined && !firstRun) {
 			boxZoom ? map?.boxZoom.enable() : map?.boxZoom.disable();

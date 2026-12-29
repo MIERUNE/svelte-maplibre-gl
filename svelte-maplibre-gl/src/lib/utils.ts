@@ -168,6 +168,17 @@ export function setMissingStyleImageResolver(map: maplibregl.Map, resolver: Miss
 	m.setMissingStyleImageResolver?.(resolver);
 }
 
+type BoxZoomEnd = (map: maplibregl.Map, start: maplibregl.Point, end: maplibregl.Point, event: MouseEvent) => void;
+
+/** MapLibre captures this callback at construction. Clearing it restores native fit-to-box. */
+export function setBoxZoomEnd(map: maplibregl.Map, options: boolean | { boxZoomEnd?: BoxZoomEnd } | undefined) {
+	const callback = typeof options === 'object' ? options.boxZoomEnd : undefined;
+	const handler = map.boxZoom;
+	if (!callback && !('_boxZoomEnd' in handler)) return;
+	// 5.20+ and early 6.x pass the map explicitly. From 6.18 the handler expects it pre-bound.
+	Reflect.set(handler, '_boxZoomEnd', '_map' in handler ? callback : callback?.bind(null, map));
+}
+
 export function formatLngLat(target: maplibregl.LngLatLike, lnglat: maplibregl.LngLat): maplibregl.LngLatLike {
 	if (Array.isArray(target)) {
 		return [lnglat.lng, lnglat.lat];

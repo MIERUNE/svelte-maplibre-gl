@@ -109,3 +109,38 @@ test('glyphs and font faces follow props and restore the current base style', as
 	await page.getByText('Remove fonts').click();
 	await expect.poll(fonts).toEqual(['https://example.com/second/{fontstack}/{range}.pbf', null]);
 });
+
+for (const reset of ['Default box', 'Clear box']) {
+	test(`boxZoomEnd can be added, replaced in place and cleared with ${reset}`, async ({ page }) => {
+		test.skip(major === 5 && minor < 20, 'Box zoom callbacks require MapLibre GL JS 5.20+ or 6.x');
+		await page.goto('/test/map-options/');
+		await expect(page.getByTestId('style-loads')).toHaveText('1');
+		const result = page.getByTestId('box-result');
+		const zoom = () => page.evaluate(() => (window as unknown as TestWindow).__map!.getZoom());
+		const initial = await zoom();
+		const drag = async () => {
+			const canvas = page.locator('.maplibregl-canvas');
+			await canvas.scrollIntoViewIfNeeded();
+			const { x, y } = (await canvas.boundingBox())!;
+			await page.keyboard.down('Shift');
+			await page.mouse.move(x + 50, y + 40);
+			await page.mouse.down();
+			await page.mouse.move(x + 170, y + 120, { steps: 4 });
+			await page.mouse.up();
+			await page.keyboard.up('Shift');
+		};
+		await page.getByText('Custom box', { exact: true }).click();
+		await drag();
+		await expect(result).toHaveText('first:true:120:80:mouseup');
+		await page.getByText('Change box', { exact: true }).click();
+		await drag();
+		await expect(result).toHaveText('second:true:120:80:mouseup');
+		expect(await zoom()).toBe(initial);
+		await page.getByText('Disable box', { exact: true }).click();
+		expect(await page.evaluate(() => (window as unknown as TestWindow).__map!.boxZoom.isEnabled())).toBe(false);
+		await page.getByText('Custom box', { exact: true }).click();
+		await page.getByText(reset, { exact: true }).click();
+		await drag();
+		await expect.poll(zoom).toBeGreaterThan(initial);
+	});
+}
