@@ -133,3 +133,30 @@ test('a managed image can be resized, restored on rebuild and removed', async ({
 	await cycle.click();
 	await expect.poll(image).toBeUndefined();
 });
+
+test('raster alpha updates in place and survives a style rebuild', async ({ page }) => {
+	const errors: string[] = [];
+	page.on('pageerror', (error) => errors.push(error.message));
+	await page.goto('/test/style-swap-state/');
+	await page.waitForFunction(() => (window as unknown as TestWindow).__map?.getSource('raster'));
+	const original = await page.evaluateHandle(() => (window as unknown as TestWindow).__map.getSource('raster'));
+	const supportsAlpha = await original.evaluate((source) => !!source && 'setPremultiplyAlpha' in source);
+	const state = () =>
+		page.evaluate((first) => {
+			const map = (window as unknown as TestWindow).__map;
+			const source = map.getSource('raster');
+			// MapLibre exposes the setter but no public getter for this runtime option.
+			const alpha = source && '_premultiplyAlpha' in source ? source._premultiplyAlpha : null;
+			return [!!source, source === first, alpha, Object.hasOwn(map.getStyle().sources.raster, 'premultiplyAlpha')];
+		}, original);
+	const off = supportsAlpha ? false : null;
+	await expect.poll(state).toEqual([true, true, off, false]);
+	await page.getByText('Reset alpha', { exact: true }).click();
+	await expect.poll(state).toEqual([true, true, supportsAlpha ? true : null, false]);
+	await page.getByText('Preserve RGBA', { exact: true }).click();
+	await expect.poll(state).toEqual([true, true, off, false]);
+	await rebuildStyle(page);
+	await expect.poll(state).toEqual([true, false, off, false]);
+	await original.dispose();
+	expect(errors).toEqual([]);
+});

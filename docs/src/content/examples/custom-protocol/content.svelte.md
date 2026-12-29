@@ -12,4 +12,9 @@ description: Add a custom resource loading function to handle a custom URL schem
 
 <Demo />
 
+Keep the default alpha premultiplication for translucent imagery like the checkerboard below.
+If your tiles encode data in RGBA channels, use `premultiplyAlpha={false}` on `RasterTileSource`
+to preserve the channel values. Changing this prop reloads tiles on the same source.
+MapLibre versions without `setPremultiplyAlpha` ignore the prop.
+
 <CodeBlock content={demoRaw} {shiki} />
