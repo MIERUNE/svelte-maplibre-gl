@@ -1,6 +1,6 @@
 <script lang="ts">
 	import 'svelte-maplibre-gl/vite';
-	import type { Map, StyleSpecification, TransformStyleFunction } from 'maplibre-gl';
+	import type { Map, Point, StyleSpecification, TransformStyleFunction } from 'maplibre-gl';
 	import { BackgroundLayer, FontFaces, Glyphs, MapLibre } from 'svelte-maplibre-gl';
 
 	function createStyle(color: string): StyleSpecification {
@@ -17,6 +17,11 @@
 	let dragRotate = $state.raw<{ around: 'center'; movement: 'linear' | 'circular' } | { around: 'pointer' }>({
 		around: 'pointer'
 	});
+	let boxResult = $state('');
+	const recordBox = (name: string) => (target: Map, start: Point, end: Point, event: MouseEvent) => {
+		boxResult = [name, target === map, end.x - start.x, end.y - start.y, event.type].join(':');
+	};
+	let boxZoom = $state<boolean | { boxZoomEnd: ReturnType<typeof recordBox> } | undefined>(true);
 	let offset = $state<number | undefined>(0.25);
 	let showFonts = $state(true);
 	let font = $state('one');
@@ -36,6 +41,16 @@
 
 <button onclick={() => (style = createStyle('#000000'))}>Switch style</button>
 <button onclick={() => (dragRotate = { around: 'center', movement: 'linear' })}>Use linear rotation</button>
+<button onclick={() => (boxZoom = { boxZoomEnd: recordBox('first') })}>Custom box</button>
+<button
+	onclick={() => {
+		if (typeof boxZoom === 'object') boxZoom.boxZoomEnd = recordBox('second');
+	}}>Change box</button
+>
+<button onclick={() => (boxZoom = false)}>Disable box</button>
+<button onclick={() => (boxZoom = true)}>Default box</button>
+<button onclick={() => (boxZoom = undefined)}>Clear box</button>
+<output data-testid="box-result">{boxResult}</output>
 <output data-testid="style-loads">{styleLoads}</output>
 <button onclick={() => (offset = 0.5)}>Change offset</button>
 <button onclick={() => (offset = undefined)}>Clear offset</button>
@@ -46,6 +61,7 @@
 {#if mounted}
 	<MapLibre
 		bind:map
+		{boxZoom}
 		zoomSnapOffset={offset}
 		{touchZoomRotate}
 		{style}
