@@ -1,5 +1,26 @@
 # svelte-maplibre-gl
 
+## 3.0.0
+
+### Major Changes
+
+- 314d7ad: Import `maplibre-gl/dist/maplibre-gl.css` in your application. Remove `autoloadGlobalCss`. Generated layer and source IDs have changed. Hash keeps the URL on unmount.
+
+  Add camera, marker and popup bindings, class arrays and objects, reactive construction options, a style load callback and layer context access.
+
+- 20efd80: Queries now preserve MapLibre order, duplicate features and missing IDs by default. Pass `deduplicate` or a `sort` comparator to opt into processing. Use `updateOn="idle"` to refresh when movement settles.
+- 664286a: Require Svelte 5.40.0 or later for the library and its extensions. Upgrade Svelte before updating these packages.
+
+### Minor Changes
+
+- ab3711d: Add reactive Glyphs and FontFaces components and support changing zoomSnapOffset on MapLibre GL JS 6.23+. Allow replacing or clearing boxZoomEnd after the map mounts.
+- 83dc67a: Add a reactive `premultiplyAlpha` prop to `RasterTileSource` for tiles that encode data in RGBA channels.
+
+### Patch Changes
+
+- e658b11: Restore managed images and feature state when a style rebuild replaces the map's runtime data.
+- 6a4f44d: Keep loaded images across style rebuilds, ignore stale image and style requests, and share render listeners across feature queries. Apply pending source options when the style loads, preserve layer order on rename, and clean up remounted custom layers.
+
 ## 2.4.2
 
 ### Patch Changes

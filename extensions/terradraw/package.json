@@ -1,6 +1,6 @@
 {
 	"name": "@svelte-maplibre-gl/terradraw",
-	"version": "2.1.2",
+	"version": "3.0.0",
 	"license": "(MIT OR Apache-2.0)",
 	"description": "TerraDraw extension for svelte-maplibre-gl",
 	"repository": {
