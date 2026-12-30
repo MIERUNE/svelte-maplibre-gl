@@ -1,5 +1,22 @@
 # @svelte-maplibre-gl/contour
 
+## 3.0.0
+
+### Major Changes
+
+- 664286a: Require Svelte 5.40.0 or later for the library and its extensions. Upgrade Svelte before updating these packages.
+
+### Patch Changes
+
+- Updated dependencies [314d7ad]
+- Updated dependencies [ab3711d]
+- Updated dependencies [20efd80]
+- Updated dependencies [83dc67a]
+- Updated dependencies [e658b11]
+- Updated dependencies [6a4f44d]
+- Updated dependencies [664286a]
+  - svelte-maplibre-gl@3.0.0
+
 ## 2.0.3
 
 ### Patch Changes
